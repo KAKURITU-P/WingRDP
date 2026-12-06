@@ -17,9 +17,9 @@ import java.net.URL
 object AppInfoDialogs {
 
     private const val LATEST_RELEASE_API =
-        "https://api.github.com/repos/KAKURITU-P/LG-WING-SwivelMode-RDP-Client/releases/latest"
+        "https://api.github.com/repos/KAKURITU-P/WingRDP/releases/latest"
     private const val RELEASE_PAGE_PREFIX =
-        "https://github.com/KAKURITU-P/LG-WING-SwivelMode-RDP-Client/releases/"
+        "https://github.com/KAKURITU-P/WingRDP/releases/"
     private const val UPDATE_TIMEOUT_MS = 7000
     private val VERSION_PATTERN = Regex("^\\d+(\\.\\d+)*$")
 

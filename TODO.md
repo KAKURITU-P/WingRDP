@@ -10,7 +10,7 @@
 - **LG Wing 以外の端末は動作想定外**（Display 4 = 1080x1240 固定前提）
 - **WingRDP (input) はセカンドスクリーンに表示されていないと動作しない**
   （メイン画面に表示されると入力が RDP に届かない。誤配置時は自動で再配置される）
-- リリース済み: [v1.1.0](https://github.com/KAKURITU-P/LG-WING-SwivelMode-RDP-Client/releases/tag/v1.1.0)
+- リリース済み: [v1.1.0](https://github.com/KAKURITU-P/WingRDP/releases/tag/v1.1.0)
   （JIS/US 配列切替、更新確認、日英操作マニュアル、APK 2つ添付）
 - 公開予定: v1.1.1（旧 debug 鍵で署名する bridge リリース）→ v1.2.0（正規鍵へ移行）
 
@@ -73,19 +73,19 @@ export GRADLE_USER_HOME="H:/AIcoder/LGWingRDP/gradle-home"
 - [ ] I ビーム切替（POINTER_CACHED 再表示が環境によって効かないことがある）
 - [x] リリース用 release ビルド設定（FreeRDP install prefix を Gradle property 化）
 - [x] v1.0.1 Release 作成、APK 2つを添付
-- [x] v1.1.1（bridge / 旧 debug 鍵）を公開（[GitHub Release](https://github.com/KAKURITU-P/LG-WING-SwivelMode-RDP-Client/releases/tag/v1.1.1)）
-- [x] v1.2.0（正規鍵）を公開（[GitHub Release](https://github.com/KAKURITU-P/LG-WING-SwivelMode-RDP-Client/releases/tag/v1.2.0)／移行手順は [RELEASE_NOTICE.md](RELEASE_NOTICE.md)）
-- [x] Win/Alt の一時固定解除と US 配列のヒント・記号重複を修正（[v1.2.1 Release](https://github.com/KAKURITU-P/LG-WING-SwivelMode-RDP-Client/releases/tag/v1.2.1)）
-- [x] 縦画面の詳細設定で出る白い余白と保存ボタンの分かりにくさを修正（[v1.2.2 Release](https://github.com/KAKURITU-P/LG-WING-SwivelMode-RDP-Client/releases/tag/v1.2.2)）
-- [x] v1.2.3（host:port / DOMAIN\user / 解像度 / ライト・ダークテーマ、設定 UI 整理、Obtainium 対応）を公開（`versionCode` 13／[GitHub Release](https://github.com/KAKURITU-P/LG-WING-SwivelMode-RDP-Client/releases/tag/v1.2.3)）
-- [x] v1.2.4（アスペクト比を保つリモート画面表示 / RDP サーバーのカーソル画像表示）を公開（`versionCode` 14／[GitHub Release](https://github.com/KAKURITU-P/LG-WING-SwivelMode-RDP-Client/releases/tag/v1.2.4)）
-- [x] v1.2.5（アプリ追加候補の可視性修正 / 左クリック・ドラッグ操作 / Windows カーソル形状対応）を公開（`versionCode` 15／[GitHub Release](https://github.com/KAKURITU-P/LG-WING-SwivelMode-RDP-Client/releases/tag/v1.2.5)）
-- [x] v1.2.6（Android 10 起動修正 / タッチパッド円の復元）を公開（`versionCode` 16／[GitHub Release](https://github.com/KAKURITU-P/LG-WING-SwivelMode-RDP-Client/releases/tag/v1.2.6)）
-- [x] v1.2.7（カーソル速度スライダー / タッチパッド操作整理）を公開（`versionCode` 17／[GitHub Release](https://github.com/KAKURITU-P/LG-WING-SwivelMode-RDP-Client/releases/tag/v1.2.7)）
-- [x] v1.2.8（Input 再起動抑制）を公開（`versionCode` 18／[GitHub Release](https://github.com/KAKURITU-P/LG-WING-SwivelMode-RDP-Client/releases/tag/v1.2.8)）
+- [x] v1.1.1（bridge / 旧 debug 鍵）を公開（[GitHub Release](https://github.com/KAKURITU-P/WingRDP/releases/tag/v1.1.1)）
+- [x] v1.2.0（正規鍵）を公開（[GitHub Release](https://github.com/KAKURITU-P/WingRDP/releases/tag/v1.2.0)／移行手順は [RELEASE_NOTICE.md](RELEASE_NOTICE.md)）
+- [x] Win/Alt の一時固定解除と US 配列のヒント・記号重複を修正（[v1.2.1 Release](https://github.com/KAKURITU-P/WingRDP/releases/tag/v1.2.1)）
+- [x] 縦画面の詳細設定で出る白い余白と保存ボタンの分かりにくさを修正（[v1.2.2 Release](https://github.com/KAKURITU-P/WingRDP/releases/tag/v1.2.2)）
+- [x] v1.2.3（host:port / DOMAIN\user / 解像度 / ライト・ダークテーマ、設定 UI 整理、Obtainium 対応）を公開（`versionCode` 13／[GitHub Release](https://github.com/KAKURITU-P/WingRDP/releases/tag/v1.2.3)）
+- [x] v1.2.4（アスペクト比を保つリモート画面表示 / RDP サーバーのカーソル画像表示）を公開（`versionCode` 14／[GitHub Release](https://github.com/KAKURITU-P/WingRDP/releases/tag/v1.2.4)）
+- [x] v1.2.5（アプリ追加候補の可視性修正 / 左クリック・ドラッグ操作 / Windows カーソル形状対応）を公開（`versionCode` 15／[GitHub Release](https://github.com/KAKURITU-P/WingRDP/releases/tag/v1.2.5)）
+- [x] v1.2.6（Android 10 起動修正 / タッチパッド円の復元）を公開（`versionCode` 16／[GitHub Release](https://github.com/KAKURITU-P/WingRDP/releases/tag/v1.2.6)）
+- [x] v1.2.7（カーソル速度スライダー / タッチパッド操作整理）を公開（`versionCode` 17／[GitHub Release](https://github.com/KAKURITU-P/WingRDP/releases/tag/v1.2.7)）
+- [x] v1.2.8（Input 再起動抑制）を公開（`versionCode` 18／[GitHub Release](https://github.com/KAKURITU-P/WingRDP/releases/tag/v1.2.8)）
 - [ ] v1.2.9（トラックパッドクリック/ドラッグ改善・接続品質/音声設定）をプレリリース確認中（`versionCode` 19）
-- [x] v1.3.0（Shizuku による Android 操作モード。正規 Input を仮想 USB マウス/キーボードとして積末へ接続、5 秒自動 OFF を廃止、Input の自動再接続）を公開（`versionCode` 21／[GitHub Release](https://github.com/KAKURITU-P/LG-WING-SwivelMode-RDP-Client/releases/tag/v1.3.0)）
-- [x] v1.3.0（Shizuku による Android 操作モード。正規 Input を仮想 USB マウス/キーボードとして積末へ接続、5 秒自動 OFF を廃止、Input の自動再接続）を公開（`versionCode` 21／[GitHub Release](https://github.com/KAKURITU-P/LG-WING-SwivelMode-RDP-Client/releases/tag/v1.3.0)）
+- [x] v1.3.0（Shizuku による Android 操作モード。正規 Input を仮想 USB マウス/キーボードとして積末へ接続、5 秒自動 OFF を廃止、Input の自動再接続）を公開（`versionCode` 21／[GitHub Release](https://github.com/KAKURITU-P/WingRDP/releases/tag/v1.3.0)）
+- [x] v1.3.0（Shizuku による Android 操作モード。正規 Input を仮想 USB マウス/キーボードとして積末へ接続、5 秒自動 OFF を廃止、Input の自動再接続）を公開（`versionCode` 21／[GitHub Release](https://github.com/KAKURITU-P/WingRDP/releases/tag/v1.3.0)）
 - [x] `versionCode` / `versionName` を 10 / 1.2.0 へ更新
 - [ ] Input 側の振動 / Dispタッチ設定もバックアップ対象にするか判断（現状は Display のプリセットと詳細設定のみ）
 
@@ -141,5 +141,5 @@ export GRADLE_USER_HOME="H:/AIcoder/LGWingRDP/gradle-home"
 - `BUILDING.md` — 開発・ビルド手順
 - `LICENSE` — Apache License 2.0
 - README: `README.md`（日本語）、`README.en.md`（英語）
-- リリース: [v1.0.1](https://github.com/KAKURITU-P/LG-WING-SwivelMode-RDP-Client/releases/tag/v1.0.1)
-- バックアップリポジトリ: https://github.com/KAKURITU-P/LG-WING-SwivelMode-RDP-Client（remote 名 `backup`）
+- リリース: [GitHub Releases](https://github.com/KAKURITU-P/WingRDP/releases)
+- リポジトリ: https://github.com/KAKURITU-P/WingRDP
