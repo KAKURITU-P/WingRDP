@@ -44,6 +44,16 @@
 #define QUEUE_CAP 256
 #define CURSOR_MAX_DIMENSION 512
 
+/* Custom quality bit flags (must match AppSettings.kt). */
+#define CUSTOM_COMPRESSION (1 << 0)
+#define CUSTOM_H264 (1 << 1)
+#define CUSTOM_REMOTEFX (1 << 2)
+#define CUSTOM_DISABLE_EFFECTS (1 << 3)
+#define CUSTOM_FONT_SMOOTHING (1 << 4)
+#define CUSTOM_DESKTOP_COMPOSITION (1 << 5)
+#define CUSTOM_CONNECTION_SHIFT 8
+#define CUSTOM_CONNECTION_MASK (0xF << CUSTOM_CONNECTION_SHIFT)
+
 enum { MSG_KEY = 0, MSG_MOVE = 1, MSG_WHEEL = 2, MSG_BTN = 3, MSG_UNICODE = 4 };
 
 /* key flags: bit0 = down, bit1 = extended */
@@ -66,6 +76,7 @@ typedef struct {
     jmethodID onCursorHide;
     jmethodID onCursorDefault;
     int quality;
+    int qualityCustom;
     BOOL audioPlayback;
     volatile int running;
     volatile int alive;
@@ -352,6 +363,34 @@ static BOOL wing_pre_connect(freerdp* instance)
         freerdp_settings_set_bool(s, FreeRDP_DisableMenuAnims, TRUE);
         freerdp_settings_set_bool(s, FreeRDP_AllowFontSmoothing, FALSE);
         freerdp_settings_set_bool(s, FreeRDP_AllowDesktopComposition, FALSE);
+    } else if (c->quality == 3) {
+        /* Custom preset: individual codec/effect toggles from the settings UI. */
+        const int f = c->qualityCustom;
+        unsigned conn = (unsigned)((f & CUSTOM_CONNECTION_MASK) >> CUSTOM_CONNECTION_SHIFT);
+        if (conn < CONNECTION_TYPE_MODEM || conn > CONNECTION_TYPE_AUTODETECT)
+            conn = CONNECTION_TYPE_AUTODETECT;
+        const BOOL noEffects = (f & CUSTOM_DISABLE_EFFECTS) ? TRUE : FALSE;
+        freerdp_settings_set_uint32(s, FreeRDP_ConnectionType, conn);
+        freerdp_settings_set_bool(s, FreeRDP_NetworkAutoDetect,
+                                  conn == CONNECTION_TYPE_AUTODETECT ? TRUE : FALSE);
+        freerdp_settings_set_uint32(s, FreeRDP_ColorDepth, 32);
+        freerdp_settings_set_bool(s, FreeRDP_CompressionEnabled,
+                                  (f & CUSTOM_COMPRESSION) ? TRUE : FALSE);
+        freerdp_settings_set_bool(s, FreeRDP_GfxH264,
+                                  (f & CUSTOM_H264) ? TRUE : FALSE);
+        freerdp_settings_set_bool(s, FreeRDP_RemoteFxCodec,
+                                  (f & CUSTOM_REMOTEFX) ? TRUE : FALSE);
+        freerdp_settings_set_bool(s, FreeRDP_DisableWallpaper, noEffects);
+        freerdp_settings_set_bool(s, FreeRDP_DisableFullWindowDrag, noEffects);
+        freerdp_settings_set_bool(s, FreeRDP_DisableMenuAnims, noEffects);
+        freerdp_settings_set_bool(s, FreeRDP_DisableThemes, noEffects);
+        freerdp_settings_set_bool(s, FreeRDP_AllowFontSmoothing,
+                                  (f & CUSTOM_FONT_SMOOTHING) ? TRUE : FALSE);
+        freerdp_settings_set_bool(s, FreeRDP_AllowDesktopComposition,
+                                  (f & CUSTOM_DESKTOP_COMPOSITION) ? TRUE : FALSE);
+        LOGI("custom quality: conn=%u compression=%d h264=%d remotefx=%d effects_off=%d",
+             conn, (f & CUSTOM_COMPRESSION) ? 1 : 0, (f & CUSTOM_H264) ? 1 : 0,
+             (f & CUSTOM_REMOTEFX) ? 1 : 0, noEffects ? 1 : 0);
     } else {
         freerdp_settings_set_uint32(s, FreeRDP_ConnectionType, CONNECTION_TYPE_AUTODETECT);
         freerdp_settings_set_bool(s, FreeRDP_NetworkAutoDetect, TRUE);
@@ -640,7 +679,8 @@ Java_com_wingrdp_main_FreerdpSession_nativeConnect(JNIEnv* env, jobject thiz, jo
                                                    jstring host, jint port, jstring username,
                                                    jstring password, jstring domain,
                                                    jint width, jint height, jstring dataDir,
-                                                   jint quality, jboolean audioPlayback)
+                                                   jint quality, jint qualityCustom,
+                                                   jboolean audioPlayback)
 {
     /* FreeRDP の settings_new は HOME / XDG_* 環境変数を要求する。
      * Android アプリプロセスにはこれらが無いため、アプリの filesDir を設定する。 */
@@ -763,6 +803,7 @@ Java_com_wingrdp_main_FreerdpSession_nativeConnect(JNIEnv* env, jobject thiz, jo
     }
 
     c->quality = (int)quality;
+    c->qualityCustom = (int)qualityCustom;
     c->audioPlayback = audioPlayback ? TRUE : FALSE;
 
     rdpSettings* s = instance->context->settings;

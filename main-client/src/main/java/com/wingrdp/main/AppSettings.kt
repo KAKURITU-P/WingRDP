@@ -22,6 +22,30 @@ object AppSettings {
     const val QUALITY_AUTO = 0
     const val QUALITY_BALANCED = 1
     const val QUALITY_LOW_BANDWIDTH = 2
+    const val QUALITY_CUSTOM = 3
+
+    // Custom quality bit flags (stored as one Int).
+    const val CUSTOM_COMPRESSION = 1
+    const val CUSTOM_H264 = 1 shl 1
+    const val CUSTOM_REMOTEFX = 1 shl 2
+    const val CUSTOM_DISABLE_EFFECTS = 1 shl 3
+    const val CUSTOM_FONT_SMOOTHING = 1 shl 4
+    const val CUSTOM_DESKTOP_COMPOSITION = 1 shl 5
+    const val CUSTOM_CONNECTION_SHIFT = 8
+    const val CUSTOM_CONNECTION_MASK = 0xF shl CUSTOM_CONNECTION_SHIFT
+
+    // FreeRDP CONNECTION_TYPE_* values (see freerdp/settings.h).
+    const val CONNECTION_MODEM = 1
+    const val CONNECTION_BROADBAND_LOW = 2
+    const val CONNECTION_BROADBAND_HIGH = 4
+    const val CONNECTION_WAN = 5
+    const val CONNECTION_LAN = 6
+    const val CONNECTION_AUTODETECT = 7
+
+    /** Balanced-like default for the custom preset. */
+    val DEFAULT_QUALITY_CUSTOM: Int =
+        CUSTOM_COMPRESSION or CUSTOM_H264 or CUSTOM_REMOTEFX or CUSTOM_DISABLE_EFFECTS or
+            (CONNECTION_BROADBAND_HIGH shl CUSTOM_CONNECTION_SHIFT)
 
     private const val PREFS = "wingrdp_settings"
     private const val KEY_UI_LANGUAGE = "ui_language"
@@ -29,6 +53,7 @@ object AppSettings {
     private const val KEY_THEME = "theme"
     private const val KEY_CURSOR_SPEED = "cursor_speed"
     private const val KEY_CONNECTION_QUALITY = "connection_quality"
+    private const val KEY_QUALITY_CUSTOM = "quality_custom"
     private const val KEY_AUDIO_PLAYBACK = "audio_playback"
     private const val KEY_INPUT_PACKAGE = "input_package"
     private const val KEY_INPUT_ACTIVITY = "input_activity"
@@ -73,12 +98,27 @@ object AppSettings {
     fun setCursorSpeed(context: Context, value: Float) =
         prefs(context).edit().putFloat(KEY_CURSOR_SPEED, value.coerceIn(0.5f, 3.0f)).commit()
 
-    /** Connection quality preset: 0=auto, 1=balanced, 2=low bandwidth. */
+    /** Connection quality preset: 0=auto, 1=balanced, 2=low bandwidth, 3=custom. */
     fun connectionQuality(context: Context): Int =
-        prefs(context).getInt(KEY_CONNECTION_QUALITY, QUALITY_AUTO).coerceIn(QUALITY_AUTO, QUALITY_LOW_BANDWIDTH)
+        prefs(context).getInt(KEY_CONNECTION_QUALITY, QUALITY_AUTO)
+            .coerceIn(QUALITY_AUTO, QUALITY_CUSTOM)
 
     fun setConnectionQuality(context: Context, value: Int) =
-        prefs(context).edit().putInt(KEY_CONNECTION_QUALITY, value.coerceIn(QUALITY_AUTO, QUALITY_LOW_BANDWIDTH)).commit()
+        prefs(context).edit()
+            .putInt(KEY_CONNECTION_QUALITY, value.coerceIn(QUALITY_AUTO, QUALITY_CUSTOM))
+            .commit()
+
+    /** Bit flags used when [connectionQuality] is [QUALITY_CUSTOM]. */
+    fun qualityCustom(context: Context): Int =
+        prefs(context).getInt(KEY_QUALITY_CUSTOM, DEFAULT_QUALITY_CUSTOM)
+
+    fun setQualityCustom(context: Context, value: Int) =
+        prefs(context).edit()
+            .putInt(KEY_QUALITY_CUSTOM, value and (CUSTOM_CONNECTION_MASK or 0x3F))
+            .commit()
+
+    fun customConnectionType(context: Context): Int =
+        (qualityCustom(context) and CUSTOM_CONNECTION_MASK) ushr CUSTOM_CONNECTION_SHIFT
 
     fun audioPlayback(context: Context): Boolean =
         prefs(context).getBoolean(KEY_AUDIO_PLAYBACK, true)

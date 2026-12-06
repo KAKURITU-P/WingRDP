@@ -39,6 +39,7 @@ object BackupManager {
             put("theme", AppSettings.theme(context))
             put("cursorSpeed", AppSettings.cursorSpeed(context))
             put("connectionQuality", AppSettings.connectionQuality(context))
+            put("qualityCustom", AppSettings.qualityCustom(context))
             put("audioPlayback", AppSettings.audioPlayback(context))
             put("inputPackage", AppSettings.inputPackage(context))
             put("inputActivity", AppSettings.inputActivity(context))
@@ -120,6 +121,10 @@ object BackupManager {
             AppSettings.setConnectionQuality(
                 context,
                 settings.optInt("connectionQuality", AppSettings.QUALITY_AUTO),
+            )
+            AppSettings.setQualityCustom(
+                context,
+                settings.optInt("qualityCustom", AppSettings.DEFAULT_QUALITY_CUSTOM),
             )
             AppSettings.setAudioPlayback(
                 context,

@@ -14,6 +14,7 @@ import android.view.ViewGroup
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.Button
+import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.Filter
 import android.widget.FrameLayout
@@ -37,6 +38,8 @@ class SettingsActivity : AppCompatActivity() {
     private lateinit var layoutSpinner: Spinner
     private lateinit var themeSpinner: Spinner
     private lateinit var qualitySpinner: Spinner
+    private lateinit var qualityCustomButton: Button
+    private var pendingCustomQuality = 0
     private lateinit var audioSpinner: Spinner
     private lateinit var cursorSpeedSeekBar: SeekBar
     private lateinit var cursorSpeedLabel: TextView
@@ -181,10 +184,30 @@ class SettingsActivity : AppCompatActivity() {
                 getString(R.string.settings_quality_auto),
                 getString(R.string.settings_quality_balanced),
                 getString(R.string.settings_quality_low),
+                getString(R.string.settings_quality_custom),
             ),
-            AppSettings.connectionQuality(this).coerceIn(0, 2),
+            AppSettings.connectionQuality(this).coerceIn(0, 3),
         )
         root.addView(field(getString(R.string.settings_connection_quality), qualitySpinner))
+
+        pendingCustomQuality = AppSettings.qualityCustom(this)
+        qualityCustomButton = actionButton(getString(R.string.settings_quality_custom_button), {
+            showCustomQualityDialog()
+        })
+        root.addView(qualityCustomButton)
+        qualitySpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(
+                parent: AdapterView<*>?,
+                view: View?,
+                position: Int,
+                id: Long,
+            ) {
+                updateCustomQualityVisibility()
+            }
+
+            override fun onNothingSelected(parent: AdapterView<*>?) {}
+        }
+        updateCustomQualityVisibility()
 
         audioSpinner = spinner(
             listOf(
@@ -308,6 +331,10 @@ class SettingsActivity : AppCompatActivity() {
                 this@SettingsActivity,
                 qualitySpinner.selectedItemPosition,
             )
+            AppSettings.setQualityCustom(
+                this@SettingsActivity,
+                pendingCustomQuality,
+            )
             AppSettings.setAudioPlayback(
                 this@SettingsActivity,
                 audioSpinner.selectedItemPosition == 0,
@@ -385,7 +412,9 @@ class SettingsActivity : AppCompatActivity() {
         themeSpinner.setSelection(
             themeValues.indexOf(AppSettings.theme(this)).coerceAtLeast(0)
         )
-        qualitySpinner.setSelection(AppSettings.connectionQuality(this).coerceIn(0, 2))
+        qualitySpinner.setSelection(AppSettings.connectionQuality(this).coerceIn(0, 3))
+        pendingCustomQuality = AppSettings.qualityCustom(this)
+        updateCustomQualityVisibility()
         audioSpinner.setSelection(if (AppSettings.audioPlayback(this)) 0 else 1)
         cursorSpeedSeekBar.progress = ((AppSettings.cursorSpeed(this) - 0.5f) * 10f).toInt()
             .coerceIn(0, 25)
@@ -407,6 +436,99 @@ class SettingsActivity : AppCompatActivity() {
             setPadding(dp(16), dp(12), dp(16), dp(12))
             setOnClickListener { onClick() }
         }
+
+    private fun updateCustomQualityVisibility() {
+        if (!::qualityCustomButton.isInitialized) return
+        val custom = qualitySpinner.selectedItemPosition == AppSettings.QUALITY_CUSTOM
+        qualityCustomButton.visibility = if (custom) View.VISIBLE else View.GONE
+    }
+
+    private fun checkBox(label: String, checked: Boolean) = CheckBox(this).apply {
+        text = label
+        isChecked = checked
+        textSize = 14f
+        setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.text_strong))
+        setPadding(0, dp(4), 0, dp(4))
+    }
+
+    private fun showCustomQualityDialog() {
+        val connectionLabels = listOf(
+            getString(R.string.connection_auto),
+            getString(R.string.connection_lan),
+            getString(R.string.connection_broadband_high),
+            getString(R.string.connection_broadband_low),
+            getString(R.string.connection_wan),
+            getString(R.string.connection_modem),
+        )
+        val connectionValues = listOf(
+            AppSettings.CONNECTION_AUTODETECT,
+            AppSettings.CONNECTION_LAN,
+            AppSettings.CONNECTION_BROADBAND_HIGH,
+            AppSettings.CONNECTION_BROADBAND_LOW,
+            AppSettings.CONNECTION_WAN,
+            AppSettings.CONNECTION_MODEM,
+        )
+        val current = pendingCustomQuality
+        val currentType = (current and AppSettings.CUSTOM_CONNECTION_MASK) ushr
+            AppSettings.CUSTOM_CONNECTION_SHIFT
+        val connectionSpinner = spinner(
+            connectionLabels,
+            connectionValues.indexOf(currentType).coerceAtLeast(0),
+        )
+        val h264 = checkBox(getString(R.string.custom_h264), current and AppSettings.CUSTOM_H264 != 0)
+        val remoteFx = checkBox(getString(R.string.custom_remotefx), current and AppSettings.CUSTOM_REMOTEFX != 0)
+        val compression = checkBox(
+            getString(R.string.custom_compression),
+            current and AppSettings.CUSTOM_COMPRESSION != 0,
+        )
+        val effects = checkBox(
+            getString(R.string.custom_disable_effects),
+            current and AppSettings.CUSTOM_DISABLE_EFFECTS != 0,
+        )
+        val fontSmoothing = checkBox(
+            getString(R.string.custom_font_smoothing),
+            current and AppSettings.CUSTOM_FONT_SMOOTHING != 0,
+        )
+        val composition = checkBox(
+            getString(R.string.custom_desktop_composition),
+            current and AppSettings.CUSTOM_DESKTOP_COMPOSITION != 0,
+        )
+
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), dp(4))
+            addView(field(getString(R.string.custom_connection_type), connectionSpinner))
+            addView(h264)
+            addView(remoteFx)
+            addView(compression)
+            addView(effects)
+            addView(fontSmoothing)
+            addView(composition)
+            addView(TextView(this@SettingsActivity).apply {
+                text = getString(R.string.custom_quality_hint)
+                textSize = 12f
+                setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.text_hint))
+                setPadding(0, dp(12), 0, 0)
+            })
+        }
+
+        AlertDialog.Builder(this)
+            .setTitle(R.string.custom_quality_title)
+            .setView(ScrollView(this).apply { addView(content) })
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                var flags = connectionValues[connectionSpinner.selectedItemPosition] shl
+                    AppSettings.CUSTOM_CONNECTION_SHIFT
+                if (h264.isChecked) flags = flags or AppSettings.CUSTOM_H264
+                if (remoteFx.isChecked) flags = flags or AppSettings.CUSTOM_REMOTEFX
+                if (compression.isChecked) flags = flags or AppSettings.CUSTOM_COMPRESSION
+                if (effects.isChecked) flags = flags or AppSettings.CUSTOM_DISABLE_EFFECTS
+                if (fontSmoothing.isChecked) flags = flags or AppSettings.CUSTOM_FONT_SMOOTHING
+                if (composition.isChecked) flags = flags or AppSettings.CUSTOM_DESKTOP_COMPOSITION
+                pendingCustomQuality = flags
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
 
     /** Primary actions use a light blue background so they stand out from secondary buttons. */
     private fun primaryButton(label: String, onClick: () -> Unit) = Button(this).apply {

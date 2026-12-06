@@ -3,6 +3,7 @@ import androidx.core.content.ContextCompat
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -84,6 +85,7 @@ class MainActivity : AppCompatActivity(), InputServer.Listener, FreerdpSession.L
 
     private var pendingConnect: (() -> Unit)? = null
     private var pendingRdpConnection: ConnectionSpec? = null
+    private var pendingLandscapeSpec: ConnectionSpec? = null
     @Volatile private var displayTouchEnabled = true
     private var immersiveRdp = false
     private var padLaunchedForSession = false
@@ -215,6 +217,13 @@ class MainActivity : AppCompatActivity(), InputServer.Listener, FreerdpSession.L
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
+        if (newConfig.orientation == Configuration.ORIENTATION_LANDSCAPE) {
+            pendingLandscapeSpec?.let {
+                pendingLandscapeSpec = null
+                startRdpConnection(it)
+            }
+        }
+        if (remoteSizeConfigured && session?.isConnected == true) updateRemoteContentBounds()
         handleDisplayTopologyChanged()
     }
 
@@ -753,6 +762,14 @@ class MainActivity : AppCompatActivity(), InputServer.Listener, FreerdpSession.L
     }
 
     private fun startRdpConnection(spec: ConnectionSpec) {
+        // The remote desktop is always shown in landscape: rotate first, then
+        // measure the frame and connect from onConfigurationChanged.
+        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE
+        if (resources.configuration.orientation != Configuration.ORIENTATION_LANDSCAPE) {
+            pendingLandscapeSpec = spec
+            return
+        }
+        pendingLandscapeSpec = null
         padLaunchedForSession = false
         setRdpImmersive(true)
         titleView.visibility = View.GONE
@@ -767,8 +784,10 @@ class MainActivity : AppCompatActivity(), InputServer.Listener, FreerdpSession.L
                 val w = rdpFrame.width
                 val h = rdpFrame.height
                 if (w > 0 && h > 0) {
-                    remoteW = w
-                    remoteH = h
+                    // The RDP desktop is always landscape, even if the view is
+                    // measured before the orientation change settles.
+                    remoteW = maxOf(w, h)
+                    remoteH = minOf(w, h)
                 }
             } else {
                 val parts = spec.resolution.split('x')
@@ -819,6 +838,7 @@ class MainActivity : AppCompatActivity(), InputServer.Listener, FreerdpSession.L
             spec.host, spec.port, spec.user, spec.pass, spec.domain,
             remoteW, remoteH, surfaceView.holder.surface, filesDir.absolutePath,
             AppSettings.connectionQuality(this),
+            AppSettings.qualityCustom(this),
             AppSettings.audioPlayback(this),
         )
         s.listener = this
@@ -1117,9 +1137,11 @@ class MainActivity : AppCompatActivity(), InputServer.Listener, FreerdpSession.L
         }
         appendLog(getString(R.string.log_disconnected, reason))
         pendingRdpConnection = null
+        pendingLandscapeSpec = null
         padLaunchedForSession = false
         padClientConnected = false
         remoteSizeConfigured = false
+        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         setRdpImmersive(false)
         surfaceView.visibility = View.GONE
         rdpFrame.visibility = View.GONE
