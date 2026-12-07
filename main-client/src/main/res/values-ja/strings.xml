@@ -85,7 +85,7 @@
     <string name="custom_disable_effects">壁紙・テーマ・アニメを無効化</string>
     <string name="custom_font_smoothing">フォントスムージング</string>
     <string name="custom_desktop_composition">デスクトップコンポジション</string>
-    <string name="custom_quality_hint">H.264 と RemoteFX を両方オフにすると画質は大きく下がります。接続先の Windows に合わせて調整してください。</string>
+    <string name="custom_quality_hint">接続タイプを変えると推奨値に切り替わります（変更後に個別調整できます）。H.264 と RemoteFX を両方オフにすると画質は大きく下がります。接続先の Windows に合わせて調整してください。</string>
     <string name="settings_audio_playback">リモート音声</string>
     <string name="settings_audio_on">オン</string>
     <string name="settings_audio_off">オフ（帯域節約）</string>

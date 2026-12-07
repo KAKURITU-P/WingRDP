@@ -451,6 +451,27 @@ class SettingsActivity : AppCompatActivity() {
         setPadding(0, dp(4), 0, dp(4))
     }
 
+    /**
+     * Recommended toggles for each connection type. Selecting a type applies
+     * these values, but every checkbox can still be changed afterwards.
+     */
+    private fun recommendedCustomQuality(connection: Int): Int {
+        var flags = connection shl AppSettings.CUSTOM_CONNECTION_SHIFT
+        flags = flags or AppSettings.CUSTOM_COMPRESSION or AppSettings.CUSTOM_DISABLE_EFFECTS
+        return when (connection) {
+            AppSettings.CONNECTION_LAN ->
+                flags or AppSettings.CUSTOM_H264 or AppSettings.CUSTOM_REMOTEFX or
+                    AppSettings.CUSTOM_FONT_SMOOTHING or AppSettings.CUSTOM_DESKTOP_COMPOSITION
+            AppSettings.CONNECTION_BROADBAND_HIGH ->
+                flags or AppSettings.CUSTOM_H264 or AppSettings.CUSTOM_REMOTEFX or
+                    AppSettings.CUSTOM_FONT_SMOOTHING
+            AppSettings.CONNECTION_BROADBAND_LOW,
+            AppSettings.CONNECTION_WAN,
+            AppSettings.CONNECTION_MODEM -> flags or AppSettings.CUSTOM_REMOTEFX
+            else -> flags or AppSettings.CUSTOM_H264 or AppSettings.CUSTOM_REMOTEFX
+        }
+    }
+
     private fun showCustomQualityDialog() {
         val connectionLabels = listOf(
             getString(R.string.connection_auto),
@@ -493,6 +514,33 @@ class SettingsActivity : AppCompatActivity() {
             getString(R.string.custom_desktop_composition),
             current and AppSettings.CUSTOM_DESKTOP_COMPOSITION != 0,
         )
+
+        fun applyRecommended(flags: Int) {
+            h264.isChecked = flags and AppSettings.CUSTOM_H264 != 0
+            remoteFx.isChecked = flags and AppSettings.CUSTOM_REMOTEFX != 0
+            compression.isChecked = flags and AppSettings.CUSTOM_COMPRESSION != 0
+            effects.isChecked = flags and AppSettings.CUSTOM_DISABLE_EFFECTS != 0
+            fontSmoothing.isChecked = flags and AppSettings.CUSTOM_FONT_SMOOTHING != 0
+            composition.isChecked = flags and AppSettings.CUSTOM_DESKTOP_COMPOSITION != 0
+        }
+
+        // Ignore the initial callback so the saved checkboxes are kept when the
+        // dialog opens; only a user change of the connection type applies presets.
+        var selectedConnection = connectionSpinner.selectedItemPosition
+        connectionSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(
+                parent: AdapterView<*>?,
+                view: View?,
+                position: Int,
+                id: Long,
+            ) {
+                if (position == selectedConnection) return
+                selectedConnection = position
+                applyRecommended(recommendedCustomQuality(connectionValues[position]))
+            }
+
+            override fun onNothingSelected(parent: AdapterView<*>?) = Unit
+        }
 
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
