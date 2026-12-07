@@ -1,5 +1,43 @@
 ﻿# リリースノート / Release notes
 
+## v1.3.3 — v1.2.0以降から上書き更新可 / In-place update from v1.2.0 or later（同じ正規鍵 / same release key）
+
+Display と Input の両方を同じバージョンで使ってください。Shizuku は Android 操作モードを使うときだけ必要です。
+Use both APKs from the same release. Shizuku is needed only for Android control mode.
+
+### 日本語
+
+- カスタム画質で接続タイプを変更すると、その接続に合った推奨値（H.264 / RemoteFX / 圧縮 / エフェクト無効化 / フォントスムージング / デスクトップコンポジション）が自動で適用されるようにしました。適用後も各項目は個別に変更できます。
+- ドキュメントの第一言語を英語に統一しました。日本語版は `README.ja.md` にあります。
+- バージョンは `versionCode 24` / `versionName 1.3.3` です。
+
+### English
+
+- Changing the connection type in Custom quality now applies recommended values for H.264, RemoteFX, compression, disabling wallpaper/themes/animations, font smoothing and desktop composition automatically. Every option can still be adjusted afterwards.
+- English is now the primary documentation language; the Japanese README is at `README.ja.md`.
+- Version: `versionCode 24` / `versionName 1.3.3`.
+
+## v1.3.2 — v1.2.0以降から上書き更新可 / In-place update from v1.2.0 or later（同じ正規鍵 / same release key）
+
+Display と Input の両方を同じバージョンで使ってください。Shizuku は Android 操作モードを使うときだけ必要です。
+Use both APKs from the same release. Shizuku is needed only for Android control mode.
+
+### 日本語
+
+- 接続品質に **「カスタム」** を追加しました。接続タイプ（自動 / LAN / ブロードバンド高・低 / WAN / モデム）、H.264、RemoteFX、圧縮、壁紙・テーマ・アニメの無効化、フォントスムージング、デスクトップコンポジションを個別に設定できます。
+- **RDP 接続中は画面を横向きに固定**しました。接続すると自動で横向きになり、切断すると縦の接続画面に戻ります。
+- 自動解像度は横向きの画面サイズで接続します。
+- カスタム画質の設定はバックアップにも保存されます。
+- バージョンは `versionCode 23` / `versionName 1.3.2` です。
+
+### English
+
+- Added **Custom connection quality**. You can set the connection type (auto / LAN / broadband high or low / WAN / modem), H.264, RemoteFX, compression, disabling wallpaper, themes and animations, font smoothing and desktop composition individually.
+- **RDP sessions now stay in landscape.** The screen rotates automatically when connecting and returns to the portrait connection form when disconnected.
+- Auto resolution now uses the landscape display size.
+- Custom quality settings are included in backups.
+- Version: `versionCode 23` / `versionName 1.3.2`.
+
 ## v1.3.1 — v1.2.0以降から上書き更新可 / In-place update from v1.2.0 or later（同じ正規鍵 / same release key）
 
 Display と Input の両方を同じバージョンで使ってください。Shizuku は Android 操作モードを使うときだけ必要です。

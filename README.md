@@ -4,7 +4,7 @@
 
 An RDP client for the LG Wing in swivel mode. It shows your Windows PC on the main display and a keyboard and touchpad on the secondary display.
 
-Latest release: [V1.3.2](https://github.com/KAKURITU-P/WingRDP/releases/tag/v1.3.2)
+Latest release: [V1.3.3](https://github.com/KAKURITU-P/WingRDP/releases/tag/v1.3.3)
 
 Display language and keyboard layout (JIS / US) can be changed in **Settings** in the Display app. By default they follow the device setting: Japanese devices get Japanese + JIS, all others get English + US.
 
