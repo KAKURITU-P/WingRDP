@@ -19,6 +19,7 @@ object AppSettings {
     const val THEME_DARK = "dark"
     const val THEME_LIGHT = "light"
     const val CURSOR_SPEED_DEFAULT = 1.0f
+    const val SCROLL_SPEED_DEFAULT = 1.0f
     const val QUALITY_AUTO = 0
     const val QUALITY_BALANCED = 1
     const val QUALITY_LOW_BANDWIDTH = 2
@@ -52,6 +53,9 @@ object AppSettings {
     private const val KEY_KEYBOARD_LAYOUT = "keyboard_layout"
     private const val KEY_THEME = "theme"
     private const val KEY_CURSOR_SPEED = "cursor_speed"
+    private const val KEY_SCROLL_SPEED = "scroll_speed"
+    private const val KEY_NATURAL_SCROLL = "natural_scroll"
+    private const val KEY_KEEP_SCREEN_ON = "keep_screen_on"
     private const val KEY_CONNECTION_QUALITY = "connection_quality"
     private const val KEY_QUALITY_CUSTOM = "quality_custom"
     private const val KEY_AUDIO_PLAYBACK = "audio_playback"
@@ -97,6 +101,27 @@ object AppSettings {
 
     fun setCursorSpeed(context: Context, value: Float) =
         prefs(context).edit().putFloat(KEY_CURSOR_SPEED, value.coerceIn(0.5f, 3.0f)).commit()
+
+    /** Two-finger / scroll-strip speed multiplier (0.5 .. 3.0). */
+    fun scrollSpeed(context: Context): Float =
+        prefs(context).getFloat(KEY_SCROLL_SPEED, SCROLL_SPEED_DEFAULT)
+
+    fun setScrollSpeed(context: Context, value: Float) =
+        prefs(context).edit().putFloat(KEY_SCROLL_SPEED, value.coerceIn(0.5f, 3.0f)).commit()
+
+    /** Reverses the wheel direction for two-finger / scroll-strip scrolling. */
+    fun naturalScroll(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_NATURAL_SCROLL, false)
+
+    fun setNaturalScroll(context: Context, value: Boolean) =
+        prefs(context).edit().putBoolean(KEY_NATURAL_SCROLL, value).commit()
+
+    /** Keeps the display awake while an RDP session is connected. */
+    fun keepScreenOn(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_KEEP_SCREEN_ON, true)
+
+    fun setKeepScreenOn(context: Context, value: Boolean) =
+        prefs(context).edit().putBoolean(KEY_KEEP_SCREEN_ON, value).commit()
 
     /** Connection quality preset: 0=auto, 1=balanced, 2=low bandwidth, 3=custom. */
     fun connectionQuality(context: Context): Int =
@@ -198,5 +223,7 @@ object AppSettings {
         put("keyboardLayout", if (forceUsKeyboard) LAYOUT_US else keyboardLayout(context))
         put("theme", theme(context))
         put("cursorSpeed", cursorSpeed(context).toDouble())
+        put("scrollSpeed", scrollSpeed(context).toDouble())
+        put("naturalScroll", naturalScroll(context))
     }.toString()
 }

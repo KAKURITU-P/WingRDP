@@ -4,7 +4,7 @@
 
 An RDP client for the LG Wing in swivel mode. It shows your Windows PC on the main display and a keyboard and touchpad on the secondary display.
 
-Latest release: [V1.3.3](https://github.com/KAKURITU-P/WingRDP/releases/tag/v1.3.3)
+Latest release: [V1.3.4](https://github.com/KAKURITU-P/WingRDP/releases/tag/v1.3.4)
 
 Display language and keyboard layout (JIS / US) can be changed in **Settings** in the Display app. By default they follow the device setting: Japanese devices get Japanese + JIS, all others get English + US.
 
@@ -34,6 +34,9 @@ Open **Settings** in the Display app to change:
 - **Display language**: follow device / Japanese / English
 - **Keyboard layout**: follow device / JIS / US
 - **Theme**: follow device / dark / light. Applied to both Display and WingRDP Input.
+- **Cursor speed** and **scroll speed**: adjust trackpad pointer and two-finger / scroll-strip scrolling speed
+- **Natural scrolling**: reverse the scroll direction
+- **Keep screen on during RDP**: prevent the display from sleeping while a session is connected
 - **Auto-launch input app**: add apps via **Add**, then choose from the default or your added apps; the default launches WingRDP Input
 - **Backup**: export/import connection presets (including port, domain and resolution) and the settings above as JSON
 - **App info**: **Check for updates** and **Third-party licenses** live here
@@ -118,6 +121,8 @@ Tap **Settings → App info → Check for updates** in the Display app. If a new
 ## Notes
 
 - MediaCodec hardware-decodes H.264 when the server negotiates and sends H.264. Audio uses FreeRDP OpenSL ES.
+- Plain-text clipboard content is shared in both directions while an RDP session is connected.
+- If an established RDP session drops unexpectedly, WingRDP reconnects automatically with exponential backoff (up to 10 attempts). Pressing **Disconnect** stops reconnection.
 - The negotiated codec depends on the RDP server.
 - Developer and build instructions are in [BUILDING.md](BUILDING.md).
 - To build a custom Input app, see the [input protocol specification and Kotlin sample](docs/INPUT_PROTOCOL.md). Select it as the auto-launch app in Settings, or launch it manually; it connects to Display directly.

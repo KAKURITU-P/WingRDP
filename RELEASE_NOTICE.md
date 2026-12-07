@@ -1,5 +1,28 @@
 ﻿# リリースノート / Release notes
 
+## v1.3.4 — v1.2.0以降から上書き更新可 / In-place update from v1.2.0 or later（同じ正規鍵 / same release key）
+
+Display と Input の両方を同じバージョンで使ってください。Shizuku は Android 操作モードを使うときだけ必要です。
+Use both APKs from the same release. Shizuku is needed only for Android control mode.
+
+### 日本語
+
+- **クリップボード共有（テキスト）**: RDP 接続中、Android 側とリモート PC の間でコピーしたテキストを双方向に共有します。
+- **画面消灯抑止**: RDP 接続中は画面がスリープしないようにしました。「詳細設定」でオン／オフできます（既定はオン）。
+- **自動再接続**: 接続済みのセッションが予期せず切れた場合、指数バックオフ（約2秒から最大30秒）で最大10回まで自動再接続します。「切断」を押した場合は再接続しません。
+- **スクロール設定**: タッチパッドの「スクロール速度」と「自然スクロール（方向反転）」を「詳細設定」から変更できるようにしました。
+- 新しい設定はバックアップにも保存されます。
+- バージョンは `versionCode 25` / `versionName 1.3.4` です。
+
+### English
+
+- **Clipboard sharing (text)**: Copying plain text on either side now syncs it in both directions while an RDP session is connected.
+- **Keep screen on**: The display no longer sleeps during an RDP session. You can toggle this in **Settings** (enabled by default).
+- **Automatic reconnect**: If an established session drops unexpectedly, WingRDP retries with exponential backoff (about 2 seconds up to 30 seconds) for up to 10 attempts. Pressing **Disconnect** disables reconnection.
+- **Scroll settings**: **Scroll speed** and **Natural scrolling (reverse direction)** are now available in **Settings**.
+- The new settings are included in backups.
+- Version: `versionCode 25` / `versionName 1.3.4`.
+
 ## v1.3.3 — v1.2.0以降から上書き更新可 / In-place update from v1.2.0 or later（同じ正規鍵 / same release key）
 
 Display と Input の両方を同じバージョンで使ってください。Shizuku は Android 操作モードを使うときだけ必要です。

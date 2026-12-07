@@ -42,6 +42,7 @@ class TouchPadView @JvmOverloads constructor(
     var listener: Listener? = null
     var sensitivity = 1.8f
     var scrollFactor = 1.5f
+    var naturalScroll = false
 
     private val handler = Handler(Looper.getMainLooper())
     private var gesture = Gesture.IDLE
@@ -278,7 +279,8 @@ class TouchPadView @JvmOverloads constructor(
         if (index < 0) return
         val x = event.getX(index)
         val y = event.getY(index)
-        val scaledY = (y - lastY) * scrollFactor + scrollRemainderY
+        val direction = if (naturalScroll) -1f else 1f
+        val scaledY = (y - lastY) * scrollFactor * direction + scrollRemainderY
         val scrollY = scaledY.toInt()
         scrollRemainderY = scaledY - scrollY
         if (scrollY != 0) listener?.onScroll(0, scrollY)
@@ -298,8 +300,9 @@ class TouchPadView @JvmOverloads constructor(
         val midDy = (ay + by - lastA_Y - lastB_Y) / 2f
         totalDist += hypot(midDx, midDy)
 
-        val scaledX = midDx * scrollFactor + scrollRemainderX
-        val scaledY = midDy * scrollFactor + scrollRemainderY
+        val direction = if (naturalScroll) -1f else 1f
+        val scaledX = midDx * scrollFactor * direction + scrollRemainderX
+        val scaledY = midDy * scrollFactor * direction + scrollRemainderY
         val scrollX = scaledX.toInt()
         val scrollY = scaledY.toInt()
         scrollRemainderX = scaledX - scrollX

@@ -22,6 +22,7 @@
 #include <freerdp/addin.h>
 #include <freerdp/event.h>
 #include <freerdp/client/channels.h>
+#include <freerdp/client/cliprdr.h>
 #include <freerdp/pointer.h>
 #include <freerdp/cache/cache.h>
 #include <freerdp/codec/color.h>
@@ -30,6 +31,8 @@
 #include <winpr/collections.h>
 #include <winpr/synch.h>
 #include <winpr/sysinfo.h>
+#include <winpr/user.h>
+#include <winpr/string.h>
 #include <unistd.h>
 #include <errno.h>
 
@@ -75,6 +78,7 @@ typedef struct {
     jmethodID onCursorPos;
     jmethodID onCursorHide;
     jmethodID onCursorDefault;
+    jmethodID onRemoteClipboard;
     int quality;
     int qualityCustom;
     BOOL audioPlayback;
@@ -86,6 +90,16 @@ typedef struct {
     int qhead;
     UINT16 lastX; /* 直近のカーソル位置（クリック時に位置情報として送る） */
     UINT16 lastY;
+    /* Clipboard redirection (text only). */
+    CliprdrClientContext* cliprdr;
+    BOOL cliprdrReady;
+    UINT32 requestedFormatId;
+    CLIPRDR_FORMAT* serverFormats;
+    UINT32 numServerFormats;
+    pthread_mutex_t clipboardLock;
+    WCHAR* localClipboard;
+    size_t localClipboardLength;
+    BOOL clipboardDirty;
 } WingContext;
 
 static WingContext* g_session = NULL;
@@ -121,6 +135,21 @@ static void notify_disconnected(WingContext* c, const char* reason) {
     jstring jreason = (*env)->NewStringUTF(env, reason ? reason : "unknown");
     (*env)->CallVoidMethod(env, c->callback, c->onDisconnected, jreason);
     (*env)->DeleteLocalRef(env, jreason);
+    if ((*env)->ExceptionCheck(env)) (*env)->ExceptionClear(env);
+    if (attached) (*c->vm)->DetachCurrentThread(c->vm);
+}
+
+/* UTF-16LE (JNI jchar compatible) を Java のクリップボードへ渡す。 */
+static void notify_remote_clipboard(WingContext* c, const WCHAR* text, size_t length) {
+    if (!text || length == 0) return;
+    int attached = 0;
+    JNIEnv* env = attach_env(c, &attached);
+    if (!env || !c->callback || !c->onRemoteClipboard) return;
+    jstring jtext = (*env)->NewString(env, (const jchar*)text, (jsize)length);
+    if (jtext) {
+        (*env)->CallVoidMethod(env, c->callback, c->onRemoteClipboard, jtext);
+        (*env)->DeleteLocalRef(env, jtext);
+    }
     if ((*env)->ExceptionCheck(env)) (*env)->ExceptionClear(env);
     if (attached) (*c->vm)->DetachCurrentThread(c->vm);
 }
@@ -309,6 +338,308 @@ static BOOL wing_pointer_set_default(rdpContext* context)
 
 /* ---- FreeRDP コールバック ---- */
 
+/* ---- Clipboard redirection (text only) ---- */
+
+static UINT wing_cliprdr_send_client_capabilities(CliprdrClientContext* cliprdr)
+{
+    if (!cliprdr || !cliprdr->ClientCapabilities)
+        return ERROR_INVALID_PARAMETER;
+    CLIPRDR_CAPABILITIES capabilities;
+    CLIPRDR_GENERAL_CAPABILITY_SET generalCapabilitySet;
+    ZeroMemory(&capabilities, sizeof(capabilities));
+    ZeroMemory(&generalCapabilitySet, sizeof(generalCapabilitySet));
+    capabilities.cCapabilitiesSets = 1;
+    capabilities.capabilitySets = (CLIPRDR_CAPABILITY_SET*)&generalCapabilitySet;
+    generalCapabilitySet.capabilitySetType = CB_CAPSTYPE_GENERAL;
+    generalCapabilitySet.capabilitySetLength = CB_CAPSTYPE_GENERAL_LEN;
+    generalCapabilitySet.version = CB_CAPS_VERSION_2;
+    generalCapabilitySet.generalFlags = CB_USE_LONG_FORMAT_NAMES;
+    return cliprdr->ClientCapabilities(cliprdr, &capabilities);
+}
+
+static UINT wing_cliprdr_send_client_format_list(CliprdrClientContext* cliprdr)
+{
+    if (!cliprdr || !cliprdr->ClientFormatList)
+        return ERROR_INVALID_PARAMETER;
+    CLIPRDR_FORMAT format;
+    CLIPRDR_FORMAT_LIST formatList;
+    ZeroMemory(&format, sizeof(format));
+    ZeroMemory(&formatList, sizeof(formatList));
+    format.formatId = CF_UNICODETEXT;
+    format.formatName = NULL;
+    formatList.msgType = CB_FORMAT_LIST;
+    formatList.msgFlags = CB_RESPONSE_OK;
+    formatList.numFormats = 1;
+    formatList.formats = &format;
+    return cliprdr->ClientFormatList(cliprdr, &formatList);
+}
+
+static UINT wing_cliprdr_send_client_format_data_request(CliprdrClientContext* cliprdr,
+                                                         WingContext* c, UINT32 formatId)
+{
+    if (!cliprdr || !c || !cliprdr->ClientFormatDataRequest)
+        return ERROR_INVALID_PARAMETER;
+    CLIPRDR_FORMAT_DATA_REQUEST request;
+    ZeroMemory(&request, sizeof(request));
+    request.msgType = CB_FORMAT_DATA_REQUEST;
+    request.msgFlags = 0;
+    request.requestedFormatId = formatId;
+    c->requestedFormatId = formatId;
+    return cliprdr->ClientFormatDataRequest(cliprdr, &request);
+}
+
+static UINT wing_cliprdr_monitor_ready(CliprdrClientContext* cliprdr,
+                                       const CLIPRDR_MONITOR_READY* monitorReady)
+{
+    (void)monitorReady;
+    WingContext* c = cliprdr ? (WingContext*)cliprdr->custom : NULL;
+    if (!c)
+        return ERROR_INVALID_PARAMETER;
+    UINT rc = wing_cliprdr_send_client_capabilities(cliprdr);
+    if (rc != CHANNEL_RC_OK)
+        return rc;
+    c->cliprdrReady = TRUE;
+    return wing_cliprdr_send_client_format_list(cliprdr);
+}
+
+static UINT wing_cliprdr_server_capabilities(CliprdrClientContext* cliprdr,
+                                             const CLIPRDR_CAPABILITIES* capabilities)
+{
+    (void)cliprdr;
+    (void)capabilities;
+    return CHANNEL_RC_OK;
+}
+
+static UINT wing_cliprdr_server_format_list(CliprdrClientContext* cliprdr,
+                                            const CLIPRDR_FORMAT_LIST* formatList)
+{
+    WingContext* c = cliprdr ? (WingContext*)cliprdr->custom : NULL;
+    if (!c)
+        return ERROR_INVALID_PARAMETER;
+
+    free(c->serverFormats);
+    c->serverFormats = NULL;
+    c->numServerFormats = 0;
+
+    if (!formatList || formatList->numFormats == 0)
+        return CHANNEL_RC_OK;
+
+    c->serverFormats = (CLIPRDR_FORMAT*)calloc(formatList->numFormats,
+                                               sizeof(CLIPRDR_FORMAT));
+    if (!c->serverFormats)
+        return CHANNEL_RC_NO_MEMORY;
+    c->numServerFormats = formatList->numFormats;
+
+    BOOL hasUnicode = FALSE;
+    BOOL hasText = FALSE;
+    for (UINT32 i = 0; i < formatList->numFormats; i++) {
+        const UINT32 id = formatList->formats[i].formatId;
+        c->serverFormats[i].formatId = id;
+        c->serverFormats[i].formatName = NULL;
+        if (id == CF_UNICODETEXT)
+            hasUnicode = TRUE;
+        else if (id == CF_TEXT)
+            hasText = TRUE;
+    }
+
+    if (hasUnicode)
+        return wing_cliprdr_send_client_format_data_request(cliprdr, c, CF_UNICODETEXT);
+    if (hasText)
+        return wing_cliprdr_send_client_format_data_request(cliprdr, c, CF_TEXT);
+    return CHANNEL_RC_OK;
+}
+
+static UINT wing_cliprdr_server_format_list_response(
+    CliprdrClientContext* cliprdr, const CLIPRDR_FORMAT_LIST_RESPONSE* formatListResponse)
+{
+    (void)cliprdr;
+    (void)formatListResponse;
+    return CHANNEL_RC_OK;
+}
+
+static UINT wing_cliprdr_server_lock_clipboard_data(
+    CliprdrClientContext* cliprdr, const CLIPRDR_LOCK_CLIPBOARD_DATA* lockClipboardData)
+{
+    (void)cliprdr;
+    (void)lockClipboardData;
+    return CHANNEL_RC_OK;
+}
+
+static UINT wing_cliprdr_server_unlock_clipboard_data(
+    CliprdrClientContext* cliprdr, const CLIPRDR_UNLOCK_CLIPBOARD_DATA* unlockClipboardData)
+{
+    (void)cliprdr;
+    (void)unlockClipboardData;
+    return CHANNEL_RC_OK;
+}
+
+static UINT wing_cliprdr_server_format_data_request(
+    CliprdrClientContext* cliprdr, const CLIPRDR_FORMAT_DATA_REQUEST* formatDataRequest)
+{
+    WingContext* c = cliprdr ? (WingContext*)cliprdr->custom : NULL;
+    if (!c || !formatDataRequest || !cliprdr->ClientFormatDataResponse)
+        return ERROR_INVALID_PARAMETER;
+
+    WCHAR* local = NULL;
+    size_t localLength = 0;
+    pthread_mutex_lock(&c->clipboardLock);
+    if (c->localClipboard && c->localClipboardLength > 0) {
+        localLength = c->localClipboardLength;
+        local = (WCHAR*)malloc((localLength + 1) * sizeof(WCHAR));
+        if (local) {
+            memcpy(local, c->localClipboard, localLength * sizeof(WCHAR));
+            local[localLength] = 0;
+        }
+    }
+    pthread_mutex_unlock(&c->clipboardLock);
+
+    CLIPRDR_FORMAT_DATA_RESPONSE response;
+    ZeroMemory(&response, sizeof(response));
+    response.msgType = CB_FORMAT_DATA_RESPONSE;
+    response.msgFlags = CB_RESPONSE_FAIL;
+    response.dataLen = 0;
+    response.requestedFormatData = NULL;
+
+    BYTE* data = NULL;
+    if (local) {
+        const UINT32 formatId = formatDataRequest->requestedFormatId;
+        if (formatId == CF_UNICODETEXT) {
+            data = (BYTE*)calloc(localLength + 1, sizeof(WCHAR));
+            if (data) {
+                memcpy(data, local, localLength * sizeof(WCHAR));
+                response.msgFlags = CB_RESPONSE_OK;
+                response.dataLen = (UINT32)((localLength + 1) * sizeof(WCHAR));
+                response.requestedFormatData = data;
+            }
+        } else if (formatId == CF_TEXT) {
+            const int utf8Length = WideCharToMultiByte(CP_UTF8, 0, local,
+                                                       (int)localLength, NULL, 0,
+                                                       NULL, NULL);
+            if (utf8Length >= 0) {
+                data = (BYTE*)calloc((size_t)utf8Length + 1, 1);
+                if (data) {
+                    WideCharToMultiByte(CP_UTF8, 0, local, (int)localLength,
+                                        (LPSTR)data, utf8Length, NULL, NULL);
+                    response.msgFlags = CB_RESPONSE_OK;
+                    response.dataLen = (UINT32)((size_t)utf8Length + 1);
+                    response.requestedFormatData = data;
+                }
+            }
+        }
+        free(local);
+    }
+
+    UINT rc = cliprdr->ClientFormatDataResponse(cliprdr, &response);
+    free(data);
+    return rc;
+}
+
+static UINT wing_cliprdr_server_format_data_response(
+    CliprdrClientContext* cliprdr, const CLIPRDR_FORMAT_DATA_RESPONSE* formatDataResponse)
+{
+    WingContext* c = cliprdr ? (WingContext*)cliprdr->custom : NULL;
+    if (!c || !formatDataResponse)
+        return ERROR_INVALID_PARAMETER;
+    if (!(formatDataResponse->msgFlags & CB_RESPONSE_OK))
+        return CHANNEL_RC_OK;
+    const BYTE* data = formatDataResponse->requestedFormatData;
+    const UINT32 dataLen = formatDataResponse->dataLen;
+    if (!data || dataLen == 0)
+        return CHANNEL_RC_OK;
+
+    if (c->requestedFormatId == CF_UNICODETEXT) {
+        size_t wideLength = dataLen / sizeof(WCHAR);
+        const WCHAR* wide = (const WCHAR*)data;
+        while (wideLength > 0 && wide[wideLength - 1] == 0)
+            wideLength--;
+        notify_remote_clipboard(c, wide, wideLength);
+    } else if (c->requestedFormatId == CF_TEXT) {
+        size_t length = dataLen;
+        while (length > 0 && data[length - 1] == 0)
+            length--;
+        const int wideLength = MultiByteToWideChar(CP_UTF8, 0, (const char*)data,
+                                                   (int)length, NULL, 0);
+        if (wideLength > 0) {
+            WCHAR* wide = (WCHAR*)calloc((size_t)wideLength + 1, sizeof(WCHAR));
+            if (wide) {
+                MultiByteToWideChar(CP_UTF8, 0, (const char*)data, (int)length,
+                                    wide, wideLength);
+                notify_remote_clipboard(c, wide, (size_t)wideLength);
+                free(wide);
+            }
+        }
+    }
+    return CHANNEL_RC_OK;
+}
+
+static UINT wing_cliprdr_server_file_contents_request(
+    CliprdrClientContext* cliprdr, const CLIPRDR_FILE_CONTENTS_REQUEST* fileContentsRequest)
+{
+    (void)cliprdr;
+    (void)fileContentsRequest;
+    return CHANNEL_RC_OK;
+}
+
+static UINT wing_cliprdr_server_file_contents_response(
+    CliprdrClientContext* cliprdr, const CLIPRDR_FILE_CONTENTS_RESPONSE* fileContentsResponse)
+{
+    (void)cliprdr;
+    (void)fileContentsResponse;
+    return CHANNEL_RC_OK;
+}
+
+static BOOL wing_cliprdr_init(WingContext* c, CliprdrClientContext* cliprdr)
+{
+    if (!c || !cliprdr)
+        return FALSE;
+    cliprdr->custom = c;
+    cliprdr->MonitorReady = wing_cliprdr_monitor_ready;
+    cliprdr->ServerCapabilities = wing_cliprdr_server_capabilities;
+    cliprdr->ServerFormatList = wing_cliprdr_server_format_list;
+    cliprdr->ServerFormatListResponse = wing_cliprdr_server_format_list_response;
+    cliprdr->ServerLockClipboardData = wing_cliprdr_server_lock_clipboard_data;
+    cliprdr->ServerUnlockClipboardData = wing_cliprdr_server_unlock_clipboard_data;
+    cliprdr->ServerFormatDataRequest = wing_cliprdr_server_format_data_request;
+    cliprdr->ServerFormatDataResponse = wing_cliprdr_server_format_data_response;
+    cliprdr->ServerFileContentsRequest = wing_cliprdr_server_file_contents_request;
+    cliprdr->ServerFileContentsResponse = wing_cliprdr_server_file_contents_response;
+    c->cliprdr = cliprdr;
+    c->cliprdrReady = FALSE;
+    LOGI("cliprdr channel initialized");
+    return TRUE;
+}
+
+static void wing_cliprdr_uninit(WingContext* c, CliprdrClientContext* cliprdr)
+{
+    if (!cliprdr)
+        return;
+    cliprdr->custom = NULL;
+    if (c && c->cliprdr == cliprdr) {
+        c->cliprdr = NULL;
+        c->cliprdrReady = FALSE;
+    }
+    if (c) {
+        free(c->serverFormats);
+        c->serverFormats = NULL;
+        c->numServerFormats = 0;
+    }
+    LOGI("cliprdr channel disconnected");
+}
+
+/* UI スレッドから更新されたローカルクリップボードをリモートへ通知する。
+ * チャネル送信はセッションスレッド（この関数の呼び出し元）で行う。 */
+static void wing_process_clipboard(WingContext* c)
+{
+    if (!c->cliprdr || !c->cliprdrReady)
+        return;
+    pthread_mutex_lock(&c->clipboardLock);
+    const BOOL dirty = c->clipboardDirty;
+    c->clipboardDirty = FALSE;
+    pthread_mutex_unlock(&c->clipboardLock);
+    if (dirty)
+        wing_cliprdr_send_client_format_list(c->cliprdr);
+}
+
 static void wing_channel_connected(void* context, ChannelConnectedEventArgs* e);
 static void wing_channel_disconnected(void* context, ChannelDisconnectedEventArgs* e);
 
@@ -337,8 +668,8 @@ static BOOL wing_pre_connect(freerdp* instance)
     freerdp_settings_set_bool(s, FreeRDP_GfxAVC444, FALSE);
     freerdp_settings_set_bool(s, FreeRDP_RemoteFxCodec, TRUE);
     freerdp_settings_set_bool(s, FreeRDP_NSCodec, FALSE);
-    /* Clipboard redirection has no client handler in this app. */
-    freerdp_settings_set_bool(s, FreeRDP_RedirectClipboard, FALSE);
+    /* Clipboard redirection (text only) is handled by the cliprdr callbacks below. */
+    freerdp_settings_set_bool(s, FreeRDP_RedirectClipboard, TRUE);
 
     /* Quality presets: 0=auto, 1=balanced, 2=low bandwidth.
      * Keep 32bpp for GFX pipeline compatibility. */
@@ -408,23 +739,34 @@ static BOOL wing_pre_connect(freerdp* instance)
 static void wing_channel_connected(void* context, ChannelConnectedEventArgs* e)
 {
     WingContext* c = (WingContext*)context;
-    if (!c || !e || !c->ctx.gdi)
+    if (!c || !e)
         return;
     if (strcmp(e->name, RDPGFX_DVC_CHANNEL_NAME) == 0) {
+        if (!c->ctx.gdi) {
+            LOGE("RDPGFX connected before GDI was available");
+            return;
+        }
         if (!gdi_graphics_pipeline_init(c->ctx.gdi, (RdpgfxClientContext*)e->pInterface))
             LOGE("Could not initialize RDPGFX graphics pipeline");
         else
             LOGI("RDPGFX graphics pipeline initialized");
+    } else if (strcmp(e->name, CLIPRDR_SVC_CHANNEL_NAME) == 0) {
+        if (!wing_cliprdr_init(c, (CliprdrClientContext*)e->pInterface))
+            LOGE("Could not initialize clipboard redirection");
     }
 }
 
 static void wing_channel_disconnected(void* context, ChannelDisconnectedEventArgs* e)
 {
     WingContext* c = (WingContext*)context;
-    if (!c || !e || !c->ctx.gdi)
+    if (!c || !e)
         return;
-    if (strcmp(e->name, RDPGFX_DVC_CHANNEL_NAME) == 0)
-        gdi_graphics_pipeline_uninit(c->ctx.gdi, (RdpgfxClientContext*)e->pInterface);
+    if (strcmp(e->name, RDPGFX_DVC_CHANNEL_NAME) == 0) {
+        if (c->ctx.gdi)
+            gdi_graphics_pipeline_uninit(c->ctx.gdi, (RdpgfxClientContext*)e->pInterface);
+    } else if (strcmp(e->name, CLIPRDR_SVC_CHANNEL_NAME) == 0) {
+        wing_cliprdr_uninit(c, (CliprdrClientContext*)e->pInterface);
+    }
 }
 
 /* Windows 標準 RDP は自己署名証明書を使うため、このセッションでは無条件に受け入れる */
@@ -628,6 +970,12 @@ static void destroy_session(WingContext* c, JNIEnv* env)
         (*env)->DeleteGlobalRef(env, c->callback);
         c->callback = NULL;
     }
+    free(c->serverFormats);
+    c->serverFormats = NULL;
+    free(c->localClipboard);
+    c->localClipboard = NULL;
+    c->cliprdr = NULL;
+    pthread_mutex_destroy(&c->clipboardLock);
     pthread_mutex_destroy(&c->qlock);
 }
 
@@ -653,6 +1001,7 @@ static void* session_thread(void* arg)
                 break;
             }
             drain_queue(c);
+            wing_process_clipboard(c);
         }
         freerdp_disconnect(instance);
     } else {
@@ -768,6 +1117,15 @@ Java_com_wingrdp_main_FreerdpSession_nativeConnect(JNIEnv* env, jobject thiz, jo
      * （別途 calloc すると FreeRDP 内部の context と乖離して壊れる） */
     WingContext* c = (WingContext*)instance->context;
     pthread_mutex_init(&c->qlock, NULL);
+    pthread_mutex_init(&c->clipboardLock, NULL);
+    c->cliprdr = NULL;
+    c->cliprdrReady = FALSE;
+    c->requestedFormatId = 0;
+    c->serverFormats = NULL;
+    c->numServerFormats = 0;
+    c->localClipboard = NULL;
+    c->localClipboardLength = 0;
+    c->clipboardDirty = FALSE;
 
     if ((*env)->GetJavaVM(env, &c->vm) != JNI_OK) {
         LOGE("nativeConnect: GetJavaVM failed");
@@ -789,9 +1147,12 @@ Java_com_wingrdp_main_FreerdpSession_nativeConnect(JNIEnv* env, jobject thiz, jo
     c->onCursorPos = (*env)->GetMethodID(env, cls, "onCursorPos", "(II)V");
     c->onCursorHide = (*env)->GetMethodID(env, cls, "onCursorHide", "()V");
     c->onCursorDefault = (*env)->GetMethodID(env, cls, "onCursorDefault", "()V");
+    c->onRemoteClipboard = (*env)->GetMethodID(env, cls, "onRemoteClipboardChanged",
+                                               "(Ljava/lang/String;)V");
     (*env)->DeleteLocalRef(env, cls);
     if (!c->onConnected || !c->onDisconnected || !c->onCursorBitmap ||
-        !c->onCursorPos || !c->onCursorHide || !c->onCursorDefault) {
+        !c->onCursorPos || !c->onCursorHide || !c->onCursorDefault ||
+        !c->onRemoteClipboard) {
         LOGE("nativeConnect: GetMethodID failed for session/cursor callback");
         goto fail;
     }
@@ -949,4 +1310,35 @@ Java_com_wingrdp_main_FreerdpSession_nativeButton(JNIEnv* env, jobject thiz, jin
         queue_push(c, &m);
     }
     pthread_mutex_unlock(&g_session_lock);
+}
+
+JNIEXPORT void JNICALL
+Java_com_wingrdp_main_FreerdpSession_nativeSetLocalClipboard(JNIEnv* env, jobject thiz,
+                                                             jstring text)
+{
+    if (!text)
+        return;
+    const jchar* chars = (*env)->GetStringChars(env, text, NULL);
+    const jsize length = (*env)->GetStringLength(env, text);
+    if (!chars)
+        return;
+
+    pthread_mutex_lock(&g_session_lock);
+    WingContext* c = g_session;
+    if (c) {
+        pthread_mutex_lock(&c->clipboardLock);
+        WCHAR* copy = (WCHAR*)malloc(((size_t)length + 1) * sizeof(WCHAR));
+        if (copy) {
+            memcpy(copy, chars, (size_t)length * sizeof(WCHAR));
+            copy[length] = 0;
+            free(c->localClipboard);
+            c->localClipboard = copy;
+            c->localClipboardLength = (size_t)length;
+            c->clipboardDirty = TRUE;
+        }
+        pthread_mutex_unlock(&c->clipboardLock);
+    }
+    pthread_mutex_unlock(&g_session_lock);
+
+    (*env)->ReleaseStringChars(env, text, chars);
 }

@@ -43,6 +43,10 @@ class SettingsActivity : AppCompatActivity() {
     private lateinit var audioSpinner: Spinner
     private lateinit var cursorSpeedSeekBar: SeekBar
     private lateinit var cursorSpeedLabel: TextView
+    private lateinit var scrollSpeedSeekBar: SeekBar
+    private lateinit var scrollSpeedLabel: TextView
+    private lateinit var naturalScrollSwitch: SwitchCompat
+    private lateinit var keepScreenOnSwitch: SwitchCompat
     private lateinit var inputAppSpinner: Spinner
     private lateinit var apps: List<AppSettings.InputApp>
     private val addedApps = mutableListOf<AppSettings.InputApp>()
@@ -244,6 +248,50 @@ class SettingsActivity : AppCompatActivity() {
         }
         root.addView(field(getString(R.string.settings_cursor_speed), speedRow))
 
+        scrollSpeedLabel = TextView(this).apply {
+            textSize = 14f
+            setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.text_strong))
+        }
+        scrollSpeedSeekBar = SeekBar(this).apply {
+            max = 25
+            progress = ((AppSettings.scrollSpeed(this@SettingsActivity) - 0.5f) * 10f).toInt()
+                .coerceIn(0, 25)
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                    val speed = 0.5f + progress * 0.1f
+                    scrollSpeedLabel.text = String.format("%.1f", speed)
+                }
+                override fun onStartTrackingTouch(seekBar: SeekBar?) {}
+                override fun onStopTrackingTouch(seekBar: SeekBar?) {}
+            })
+        }
+        scrollSpeedLabel.text = String.format("%.1f", AppSettings.scrollSpeed(this))
+        val scrollRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, dp(6), 0, 0)
+            addView(scrollSpeedLabel, LinearLayout.LayoutParams(dp(48), LinearLayout.LayoutParams.WRAP_CONTENT))
+            addView(scrollSpeedSeekBar, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        }
+        root.addView(field(getString(R.string.settings_scroll_speed), scrollRow))
+
+        naturalScrollSwitch = SwitchCompat(this).apply {
+            text = getString(R.string.settings_natural_scroll)
+            isChecked = AppSettings.naturalScroll(this@SettingsActivity)
+        }
+        root.addView(naturalScrollSwitch)
+
+        keepScreenOnSwitch = SwitchCompat(this).apply {
+            text = getString(R.string.settings_keep_screen_on)
+            isChecked = AppSettings.keepScreenOn(this@SettingsActivity)
+        }
+        root.addView(keepScreenOnSwitch)
+        root.addView(TextView(this).apply {
+            text = getString(R.string.settings_keep_screen_on_hint)
+            textSize = 13f
+            setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.text_hint))
+            setPadding(dp(4), dp(4), dp(4), dp(12))
+        })
+
         inputAppSpinner = spinner(inputAppLabels(), 0)
         refreshInputApps(AppSettings.inputPackage(this))
         root.addView(field(getString(R.string.settings_input_app), inputAppSpinner))
@@ -326,6 +374,18 @@ class SettingsActivity : AppCompatActivity() {
             AppSettings.setCursorSpeed(
                 this@SettingsActivity,
                 0.5f + cursorSpeedSeekBar.progress * 0.1f,
+            )
+            AppSettings.setScrollSpeed(
+                this@SettingsActivity,
+                0.5f + scrollSpeedSeekBar.progress * 0.1f,
+            )
+            AppSettings.setNaturalScroll(
+                this@SettingsActivity,
+                naturalScrollSwitch.isChecked,
+            )
+            AppSettings.setKeepScreenOn(
+                this@SettingsActivity,
+                keepScreenOnSwitch.isChecked,
             )
             AppSettings.setConnectionQuality(
                 this@SettingsActivity,
@@ -419,6 +479,11 @@ class SettingsActivity : AppCompatActivity() {
         cursorSpeedSeekBar.progress = ((AppSettings.cursorSpeed(this) - 0.5f) * 10f).toInt()
             .coerceIn(0, 25)
         cursorSpeedLabel.text = String.format("%.1f", AppSettings.cursorSpeed(this))
+        scrollSpeedSeekBar.progress = ((AppSettings.scrollSpeed(this) - 0.5f) * 10f).toInt()
+            .coerceIn(0, 25)
+        scrollSpeedLabel.text = String.format("%.1f", AppSettings.scrollSpeed(this))
+        naturalScrollSwitch.isChecked = AppSettings.naturalScroll(this)
+        keepScreenOnSwitch.isChecked = AppSettings.keepScreenOn(this)
         addedApps.clear()
         addedApps.addAll(AppSettings.inputApps(this))
         refreshInputApps(AppSettings.inputPackage(this))

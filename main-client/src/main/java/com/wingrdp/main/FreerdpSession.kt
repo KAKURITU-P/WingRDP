@@ -27,6 +27,9 @@ class FreerdpSession(
     interface Listener {
         fun onConnected()
         fun onDisconnected(reason: String)
+
+        /** Text copied on the remote session, to be applied to the Android clipboard. */
+        fun onRemoteClipboard(text: String) {}
     }
 
     /** マウスカーソル（pointer update）の転送先。rgba は R,G,B,A 順の正規化データ */
@@ -70,6 +73,9 @@ class FreerdpSession(
     /** btn: 1 = 左, 2 = 右 */
     fun sendButton(btn: Int, down: Boolean) = nativeButton(btn, down)
 
+    /** Pushes the current Android clipboard text to the remote session. */
+    fun setLocalClipboard(text: String) = nativeSetLocalClipboard(text)
+
     // ---- native からスレッド安全に呼ばれるコールバック ----
 
     fun onConnected() {
@@ -102,6 +108,12 @@ class FreerdpSession(
         cursorListener?.onCursorDefault()
     }
 
+    // ---- native から呼ばれるクリップボード転送 ----
+
+    fun onRemoteClipboardChanged(text: String) {
+        listener?.onRemoteClipboard(text)
+    }
+
     // ---- native ----
 
     private external fun nativeConnect(
@@ -130,6 +142,8 @@ class FreerdpSession(
     private external fun nativeWheel(dx: Int, dy: Int)
 
     private external fun nativeButton(btn: Int, down: Boolean)
+
+    private external fun nativeSetLocalClipboard(text: String)
 
     companion object {
         init {

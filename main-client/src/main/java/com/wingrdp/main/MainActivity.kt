@@ -3,6 +3,9 @@ import androidx.core.content.ContextCompat
 
 import android.content.Context
 import android.content.Intent
+import android.content.ClipData
+import android.content.ClipDescription
+import android.content.ClipboardManager
 import android.content.pm.ActivityInfo
 import android.graphics.Color
 import android.graphics.Typeface
@@ -23,6 +26,7 @@ import android.view.SurfaceView
 import android.view.View
 import android.view.WindowInsets
 import android.view.WindowInsetsController
+import android.view.WindowManager
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -90,6 +94,23 @@ class MainActivity : AppCompatActivity(), InputServer.Listener, FreerdpSession.L
     private var immersiveRdp = false
     private var padLaunchedForSession = false
     private var padClientConnected = false
+
+    // ---- Auto reconnect ----
+    private var lastConnectionSpec: ConnectionSpec? = null
+    private var reconnectAttempt = 0
+    private var reconnectRunnable: Runnable? = null
+    private var sessionWasConnected = false
+    private val mainHandler = Handler(Looper.getMainLooper())
+    /** Set when the user (or Android-input switch) intentionally ends the session. */
+    private var intentionalDisconnect = false
+
+    // ---- Clipboard sync ----
+    private val clipboardManager by lazy {
+        getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
+    }
+    private var clipboardSyncSuppressed = false
+    private val clipboardListener =
+        ClipboardManager.OnPrimaryClipChangedListener { pushLocalClipboard() }
 
     private val resolutionValues = listOf("auto", "1920x1080", "1600x900", "1280x720", "custom")
     private val resolutionLabels: List<String> by lazy {
@@ -182,6 +203,10 @@ class MainActivity : AppCompatActivity(), InputServer.Listener, FreerdpSession.L
     }
 
     override fun onDestroy() {
+        intentionalDisconnect = true
+        cancelReconnect()
+        stopClipboardSync()
+        setKeepScreenOn(false)
         androidCursorOverlay.hide()
         PadInputBridge.sink = null
         androidInjector.destroy()
@@ -751,7 +776,10 @@ class MainActivity : AppCompatActivity(), InputServer.Listener, FreerdpSession.L
         appendLog(getString(R.string.log_profile_deleted, name))
     }
 
-    private fun beginConnect(spec: ConnectionSpec) {
+    private fun beginConnect(spec: ConnectionSpec, isReconnect: Boolean = false) {
+        cancelReconnect()
+        intentionalDisconnect = false
+        if (!isReconnect) sessionWasConnected = false
         if (secondaryDisplay() == null) {
             pendingRdpConnection = spec
             statusView.text = getString(R.string.status_waiting_for_swivel)
@@ -844,6 +872,7 @@ class MainActivity : AppCompatActivity(), InputServer.Listener, FreerdpSession.L
         s.listener = this
         s.cursorListener = cursorOverlay
         cursorOverlay.hide()
+        lastConnectionSpec = spec
         session = s
         Thread { s.connect() }.start()
     }
@@ -907,6 +936,8 @@ class MainActivity : AppCompatActivity(), InputServer.Listener, FreerdpSession.L
             }
             "disconnect" -> {
                 appendLog(getString(R.string.log_disconnect_request))
+                intentionalDisconnect = true
+                cancelReconnect()
                 runOnUiThread { session?.disconnect() }
             }
             "scroll" -> s.sendWheel(o.optInt("dx"), o.optInt("dy"))
@@ -954,6 +985,8 @@ class MainActivity : AppCompatActivity(), InputServer.Listener, FreerdpSession.L
                     // RDP と Android 操作は排他。パッドはどちらかにしかつながらないため、
                     // 接続中には切断してから有効にする（onDisconnected で有効化）
                     armAfterRdpDisconnect = true
+                    intentionalDisconnect = true
+                    cancelReconnect()
                     session?.disconnect()
                 } else {
                     armAndroidInput()
@@ -1121,9 +1154,76 @@ class MainActivity : AppCompatActivity(), InputServer.Listener, FreerdpSession.L
         Log.d("WingRDP", line)
     }
 
+    // ---- Session extras: keep screen on / clipboard / auto reconnect ----
+
+    private fun setKeepScreenOn(enabled: Boolean) {
+        if (enabled && AppSettings.keepScreenOn(this)) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        } else {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+    }
+
+    private fun startClipboardSync() {
+        clipboardSyncSuppressed = false
+        clipboardManager.removePrimaryClipChangedListener(clipboardListener)
+        clipboardManager.addPrimaryClipChangedListener(clipboardListener)
+        pushLocalClipboard()
+    }
+
+    private fun stopClipboardSync() {
+        clipboardManager.removePrimaryClipChangedListener(clipboardListener)
+    }
+
+    private fun pushLocalClipboard() {
+        if (clipboardSyncSuppressed) return
+        val s = session ?: return
+        if (!s.isConnected) return
+        val clip = clipboardManager.primaryClip ?: return
+        if (clip.itemCount == 0) return
+        if (!clip.description.hasMimeType(ClipDescription.MIMETYPE_TEXT_PLAIN)) return
+        val text = clip.getItemAt(0).coerceToText(this)?.toString() ?: return
+        if (text.isEmpty()) return
+        s.setLocalClipboard(text)
+    }
+
+    private fun cancelReconnect() {
+        reconnectRunnable?.let { mainHandler.removeCallbacks(it) }
+        reconnectRunnable = null
+    }
+
+    private fun scheduleReconnect() {
+        val spec = lastConnectionSpec ?: return
+        if (!sessionWasConnected) return
+        if (reconnectAttempt >= MAX_RECONNECT_ATTEMPTS) {
+            appendLog(getString(R.string.log_reconnect_given_up, reconnectAttempt))
+            reconnectAttempt = 0
+            return
+        }
+        reconnectAttempt++
+        val delayMs = reconnectDelayMs(reconnectAttempt)
+        statusView.text = getString(R.string.status_reconnecting, reconnectAttempt)
+        appendLog(getString(R.string.log_reconnect_wait, delayMs / 1000, reconnectAttempt))
+        val runnable = Runnable {
+            reconnectRunnable = null
+            if (!intentionalDisconnect) beginConnect(spec, isReconnect = true)
+        }
+        reconnectRunnable = runnable
+        mainHandler.postDelayed(runnable, delayMs)
+    }
+
+    private fun reconnectDelayMs(attempt: Int): Long {
+        val seconds = 2L shl (attempt - 1).coerceIn(0, 4)
+        return minOf(seconds, 30L) * 1000L
+    }
+
     // ---- FreerdpSession.Listener ----
 
     override fun onConnected() = runOnUiThread {
+        sessionWasConnected = true
+        reconnectAttempt = 0
+        setKeepScreenOn(true)
+        startClipboardSync()
         disarmAndroidInput("rdp connected")
         appendLog(getString(R.string.log_connected))
         handleDisplayTopologyChanged()
@@ -1135,6 +1235,8 @@ class MainActivity : AppCompatActivity(), InputServer.Listener, FreerdpSession.L
             armAfterRdpDisconnect = false
             armAndroidInput()
         }
+        stopClipboardSync()
+        setKeepScreenOn(false)
         appendLog(getString(R.string.log_disconnected, reason))
         pendingRdpConnection = null
         pendingLandscapeSpec = null
@@ -1152,6 +1254,19 @@ class MainActivity : AppCompatActivity(), InputServer.Listener, FreerdpSession.L
         session = null
         statusView.text = getString(R.string.status_server_waiting, InputServer.PORT)
         handleDisplayTopologyChanged()
+        if (!intentionalDisconnect) {
+            scheduleReconnect()
+        } else {
+            sessionWasConnected = false
+        }
+    }
+
+    override fun onRemoteClipboard(text: String) = runOnUiThread {
+        if (text.isEmpty()) return@runOnUiThread
+        clipboardSyncSuppressed = true
+        clipboardManager.setPrimaryClip(ClipData.newPlainText("WingRDP", text))
+        mainHandler.postDelayed({ clipboardSyncSuppressed = false }, 300)
+        appendLog(getString(R.string.log_clipboard_received))
     }
 
     // ---- InputServer.Listener ----
@@ -1241,6 +1356,7 @@ class MainActivity : AppCompatActivity(), InputServer.Listener, FreerdpSession.L
     companion object {
 
         private const val SENSITIVITY = 2
+        private const val MAX_RECONNECT_ATTEMPTS = 10
         private const val TAG = "WingRDP"
         private const val REQ_SETTINGS = 1001
         private const val DEFAULT_INPUT_PACKAGE = "com.wingrdp.pad"

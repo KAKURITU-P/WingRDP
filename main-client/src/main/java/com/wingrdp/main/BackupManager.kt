@@ -38,6 +38,9 @@ object BackupManager {
             put("keyboardLayout", AppSettings.keyboardLayout(context))
             put("theme", AppSettings.theme(context))
             put("cursorSpeed", AppSettings.cursorSpeed(context))
+            put("scrollSpeed", AppSettings.scrollSpeed(context))
+            put("naturalScroll", AppSettings.naturalScroll(context))
+            put("keepScreenOn", AppSettings.keepScreenOn(context))
             put("connectionQuality", AppSettings.connectionQuality(context))
             put("qualityCustom", AppSettings.qualityCustom(context))
             put("audioPlayback", AppSettings.audioPlayback(context))
@@ -118,6 +121,12 @@ object BackupManager {
                 context,
                 settings.optDouble("cursorSpeed", AppSettings.CURSOR_SPEED_DEFAULT.toDouble()).toFloat(),
             )
+            AppSettings.setScrollSpeed(
+                context,
+                settings.optDouble("scrollSpeed", AppSettings.SCROLL_SPEED_DEFAULT.toDouble()).toFloat(),
+            )
+            AppSettings.setNaturalScroll(context, settings.optBoolean("naturalScroll", false))
+            AppSettings.setKeepScreenOn(context, settings.optBoolean("keepScreenOn", true))
             AppSettings.setConnectionQuality(
                 context,
                 settings.optInt("connectionQuality", AppSettings.QUALITY_AUTO),

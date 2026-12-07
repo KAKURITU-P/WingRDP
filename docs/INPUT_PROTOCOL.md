@@ -52,7 +52,7 @@ Clients receive the following event once, immediately after connecting. Custom c
 
 | `t` | Fields | Behavior |
 | --- | --- | --- |
-| `config` | `uiLanguage` (`""` / `ja` / `en`), `keyboardLayout` (`""` / `jis` / `us`) | Reports Display settings. `""` means "follow device setting". WingRDP Input saves the values and switches its UI language and keyboard layout. |
+| `config` | `uiLanguage` (`""` / `ja` / `en`), `keyboardLayout` (`""` / `jis` / `us`), `theme` (`""` / `dark` / `light`), `cursorSpeed` (0.5–3.0), `scrollSpeed` (0.5–3.0), `naturalScroll` (boolean) | Reports Display settings. `""` means "follow device setting". WingRDP Input saves the values and applies them to its UI and touchpad. |
 
 ### Keyboard scan codes
 

@@ -31,6 +31,10 @@
     <string name="log_pad_launch">Opened WingPad on Display %1$d</string>
     <string name="log_connected">RDP connected — use WingPad to control the session</string>
     <string name="log_disconnected">RDP disconnected: %1$s</string>
+    <string name="log_reconnect_wait">Connection lost; reconnecting in %1$d s (attempt %2$d)</string>
+    <string name="log_reconnect_given_up">Automatic reconnect stopped after %1$d attempts</string>
+    <string name="status_reconnecting">Reconnecting (attempt %1$d)…</string>
+    <string name="log_clipboard_received">Clipboard text received from the remote session</string>
     <string name="status_server_waiting">Waiting on TCP 127.0.0.1:%1$d</string>
     <string name="log_pad_connected">● WingPad connected</string>
     <string name="log_pad_disconnected">○ WingPad disconnected</string>
@@ -65,6 +69,10 @@
     <string name="settings_theme_dark">Dark</string>
     <string name="settings_theme_light">Light</string>
     <string name="settings_cursor_speed">Cursor speed</string>
+    <string name="settings_scroll_speed">Scroll speed</string>
+    <string name="settings_natural_scroll">Natural scrolling (reverse direction)</string>
+    <string name="settings_keep_screen_on">Keep screen on during RDP</string>
+    <string name="settings_keep_screen_on_hint">Prevents the display from sleeping while an RDP session is connected.</string>
     <string name="settings_connection_quality">Connection quality</string>
     <string name="settings_quality_auto">Auto (best quality)</string>
     <string name="settings_quality_balanced">Balanced (H.264)</string>

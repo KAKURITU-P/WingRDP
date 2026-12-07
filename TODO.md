@@ -59,6 +59,7 @@ export GRADLE_USER_HOME="H:/AIcoder/LGWingRDP/gradle-home"
 - 自作 Input をインストール済みアプリから選んで自動起動可能に（未選択時は WingRDP Input にフォールバック）
 - 接続先プリセットと詳細設定のバックアップ書き出し／読み込みを追加（パスワード込み／なしを選択可）
 - 専用リリース鍵（JKS / RSA 3072）を生成し、署名情報を `local.properties` に分離（bridge ビルドは `WINGRDP_USE_DEBUG_SIGNING=true`）
+- クリップボード共有（テキスト）、RDP 接続中の画面消灯抑止、異常切断時の自動再接続（指数バックオフ・最大10回）、スクロール速度／自然スクロール設定を追加（バックアップにも保存）
 
 ## 残タスク（Phase 4）
 
@@ -70,7 +71,7 @@ export GRADLE_USER_HOME="H:/AIcoder/LGWingRDP/gradle-home"
 - [ ] パッド加速カーブと2本指スクロール速度の実機調整（スクロール係数1.5、小数デルタ累積とRDP負方向ホイール符号化を修正。最終的な体感調整は継続）
 - [ ] 接続品質プリセット（自動/バランス/低帯域）とリモート音声ON/OFFの実機確認（LTEでの体感・音ズレ・画質劣化を確認）
 - [x] `=` キー（記号レイヤーの `-` を置き換え、Unicode 入力イベントで送信）
-- [ ] I ビーム切替（POINTER_CACHED 再表示が環境によって効かないことがある）
+- [x] I ビーム切替（全ポインタコールバック登録＋FreeRDP の PointerCached ハンドラ温存で実装済み。実機最終確認のみ ADB 接続待ち）
 - [x] リリース用 release ビルド設定（FreeRDP install prefix を Gradle property 化）
 - [x] v1.0.1 Release 作成、APK 2つを添付
 - [x] v1.1.1（bridge / 旧 debug 鍵）を公開（[GitHub Release](https://github.com/KAKURITU-P/WingRDP/releases/tag/v1.1.1)）

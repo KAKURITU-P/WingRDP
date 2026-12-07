@@ -31,6 +31,10 @@
     <string name="log_pad_launch">WingPad を Display %1$d に起動</string>
     <string name="log_connected">RDP 接続確立 — パッドで操作できます</string>
     <string name="log_disconnected">RDP 切断: %1$s</string>
+    <string name="log_reconnect_wait">接続が切れました。%1$d 秒後に再接続します（試行 %2$d）</string>
+    <string name="log_reconnect_given_up">%1$d 回試行しても再接続できなかったため中止しました</string>
+    <string name="status_reconnecting">再接続中（試行 %1$d）…</string>
+    <string name="log_clipboard_received">リモートからクリップボードのテキストを受信しました</string>
     <string name="status_server_waiting">TCP 127.0.0.1:%1$d で待機中</string>
     <string name="log_pad_connected">● WingPad 接続</string>
     <string name="log_pad_disconnected">○ WingPad 切断</string>
@@ -65,6 +69,10 @@
     <string name="settings_theme_dark">ダークモード</string>
     <string name="settings_theme_light">ホワイトモード</string>
     <string name="settings_cursor_speed">カーソル速度</string>
+    <string name="settings_scroll_speed">スクロール速度</string>
+    <string name="settings_natural_scroll">自然スクロール（方向を反転）</string>
+    <string name="settings_keep_screen_on">RDP 接続中は画面を消灯しない</string>
+    <string name="settings_keep_screen_on_hint">RDP セッション接続中に画面がスリープしないようにします。</string>
     <string name="settings_connection_quality">接続品質</string>
     <string name="settings_quality_auto">自動（高画質）</string>
     <string name="settings_quality_balanced">バランス（H.264）</string>

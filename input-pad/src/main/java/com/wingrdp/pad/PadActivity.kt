@@ -149,6 +149,10 @@ class PadActivity : AppCompatActivity(), KeyboardView.Listener, TouchPadView.Lis
             isHapticFeedbackEnabled = hapticsEnabled
             sensitivity = getSharedPreferences(PREFS, MODE_PRIVATE)
                 .getFloat(KEY_CURSOR_SPEED, 1.0f).coerceIn(0.5f, 3.0f)
+            scrollFactor = 1.5f * getSharedPreferences(PREFS, MODE_PRIVATE)
+                .getFloat(KEY_SCROLL_SPEED, 1.0f).coerceIn(0.5f, 3.0f)
+            naturalScroll = getSharedPreferences(PREFS, MODE_PRIVATE)
+                .getBoolean(KEY_NATURAL_SCROLL, false)
         }
         keyboard.touchDelegate = { ev -> touchpad.dispatchTouchEvent(ev) }
 
@@ -244,6 +248,8 @@ class PadActivity : AppCompatActivity(), KeyboardView.Listener, TouchPadView.Lis
             val layout = event.optString("keyboardLayout", "")
             val theme = event.optString("theme", "")
             val cursorSpeed = event.optDouble("cursorSpeed", 1.0).toFloat()
+            val scrollSpeed = event.optDouble("scrollSpeed", 1.0).toFloat()
+            val naturalScroll = event.optBoolean("naturalScroll", false)
             val prefs = getSharedPreferences(PREFS, MODE_PRIVATE)
             val languageChanged = language != LocaleHelper.uiLanguage(this)
             val themeChanged = theme != prefs.getString(ThemeHelper.KEY_THEME, "")
@@ -252,10 +258,14 @@ class PadActivity : AppCompatActivity(), KeyboardView.Listener, TouchPadView.Lis
                 .putString(KEY_KEYBOARD_LAYOUT, layout)
                 .putString(ThemeHelper.KEY_THEME, theme)
                 .putFloat(KEY_CURSOR_SPEED, cursorSpeed)
+                .putFloat(KEY_SCROLL_SPEED, scrollSpeed)
+                .putBoolean(KEY_NATURAL_SCROLL, naturalScroll)
                 .apply()
             runOnUiThread {
                 keyboard.keyboardLayout = layout
                 touchpad.sensitivity = cursorSpeed.coerceIn(0.5f, 3.0f)
+                touchpad.scrollFactor = 1.5f * scrollSpeed.coerceIn(0.5f, 3.0f)
+                touchpad.naturalScroll = naturalScroll
                 if (themeChanged) ThemeHelper.apply(this)
                 else if (languageChanged) recreate()
             }
@@ -303,5 +313,7 @@ class PadActivity : AppCompatActivity(), KeyboardView.Listener, TouchPadView.Lis
         private const val KEY_DISPLAY_TOUCH = "display_touch_enabled"
         private const val KEY_KEYBOARD_LAYOUT = "keyboard_layout"
         private const val KEY_CURSOR_SPEED = "cursor_speed"
+        private const val KEY_SCROLL_SPEED = "scroll_speed"
+        private const val KEY_NATURAL_SCROLL = "natural_scroll"
     }
 }
