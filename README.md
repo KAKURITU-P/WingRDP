@@ -1,6 +1,6 @@
 # WingRDP
 
-> 📖 For the Japanese version, please see [README.ja.md](./README.ja.md).
+> 📖 日本語版は [README.ja.md](./README.ja.md) をご覧ください。
 
 An RDP client for the LG Wing in swivel mode. It shows your Windows PC on the main display and a keyboard and touchpad on the secondary display.
 
