@@ -1,132 +1,128 @@
 # WingRDP
 
-> 📖 For the English version, please see [README.en.md](./README.en.md).
+> 📖 For the Japanese version, please see [README.ja.md](./README.ja.md).
+
+An RDP client for the LG Wing in swivel mode. It shows your Windows PC on the main display and a keyboard and touchpad on the secondary display.
+
+Latest release: [V1.3.2](https://github.com/KAKURITU-P/WingRDP/releases/tag/v1.3.2)
+
+Display language and keyboard layout (JIS / US) can be changed in **Settings** in the Display app. By default they follow the device setting: Japanese devices get Japanese + JIS, all others get English + US.
+
+## Install
+
+1. Download **both the Display APK and the Input APK** from [GitHub Releases](https://github.com/KAKURITU-P/WingRDP/releases).
+2. Install both APKs on your LG Wing. If Android asks, allow the app you used to open the APK to install apps.
+3. Open the phone into swivel mode.
+
+This app expects the LG Wing secondary display.
+
+> **Important (signing key change)**: New releases are signed with a different key than the old debug builds. In-place updates are not possible: existing users must **uninstall both WingRDP (Display) and WingRDP (Input)** before installing the new APKs. Uninstalling removes saved presets and settings, so write them down first.
+
+## Connect
+
+1. Open **WingRDP (Display)**.
+2. Select a saved connection from **Connection presets**, or enter the host name/IP address (`host:port` is also accepted; 3389 by default), username (`DOMAIN\user` is also accepted), and password, then choose a remote resolution.
+3. To save a connection, enter a preset name and tap **Save connection**. Credentials are stored in encrypted storage on the phone.
+4. Tap **Connect**. The RDP connection starts once the lower display is detected, then the input app selected in **Settings** opens there (**WingRDP (Input)** when nothing is selected).
+
+Enable Remote Desktop on the Windows PC and make sure the phone can reach it over the same LAN or a VPN.
+
+## Settings
+
+Open **Settings** in the Display app to change:
+
+- **Display language**: follow device / Japanese / English
+- **Keyboard layout**: follow device / JIS / US
+- **Theme**: follow device / dark / light. Applied to both Display and WingRDP Input.
+- **Auto-launch input app**: add apps via **Add**, then choose from the default or your added apps; the default launches WingRDP Input
+- **Backup**: export/import connection presets (including port, domain and resolution) and the settings above as JSON
+- **App info**: **Check for updates** and **Third-party licenses** live here
+
+**Connect** and **Save settings & return** use a light-blue primary button. Use **Back without saving** to discard changes.
+
+Language, keyboard layout and theme are pushed to the input client with a `config` event. Reconnect the input app to apply changes (WingRDP Input reconnects when you leave Settings). A custom input app can be auto-launched on the lower display or started manually.
+
+## Backup
+
+Use **Export backup** in Display's **Settings** to save connection presets and Display settings to a JSON file. You can choose whether to include passwords (an included backup contains plain-text credentials, so store it safely). Use **Import backup** on the same screen to restore them.
+
+See [RELEASE_NOTICE.md](RELEASE_NOTICE.md) for the migration steps when moving to the release-key build.
+
+## Controls
+
+### Keyboard
+
+- The layout follows the device language: JIS for Japanese, US for other languages. Ctrl, Alt, and Win are on the bottom row.
+- Tap `?123` for symbols; tap `ABC` to return to letters.
+- Tap `Fn` for F1–F12, arrow keys, Home/End, Page Up/Down, and other editing keys.
+- Long-press a key to type the faint symbol shown in its upper-left corner.
+- Tap Ctrl / Alt / Shift / Win to latch a modifier; tap it again to send that key alone and unlatch it. Shift / Alt / Win unlatch automatically after the next key (e.g. Win+D or Alt+Tab). Ctrl stays latched, so tap it again when finished.
+- `Fn` and `?123` / `ABC` are exclusive layer switches; only one can be active at a time.
+- Choose JIS, US, or follow the device setting in Display **Settings**.
+
+### Touchpad
+
+- Move one finger in the center: move the pointer
+- Tap once: left click
+- Tap with two fingers: right click
+- Long-press and move: drag
+- Move one finger vertically in the right-edge strip: scroll
+- Move two fingers: scroll
+
+### Input controls
+
+- **Display touch ON/OFF**: Enable or disable tapping the main display to click the remote PC. This does not affect the Input touchpad.
+- **Haptics ON/OFF**: Toggle keyboard and touchpad vibration.
+- **Disconnect**: End the RDP session.
+
+## Android control mode
+
+Use [Shizuku](https://shizuku.rikka.app/) to control the Android device itself from the WingPad keyboard and touchpad. This is an experimental feature separate from RDP.
+
+- Install and start Shizuku beforehand.
+- In Display, turn on **Enable experimental features** in Settings and save. The connection screen then shows **Android control (experimental)**; tap it to turn on. It stays on until you tap it again (it also turns off when the Input app disconnects or an RDP session starts).
+- While it is on, the official WingRDP Input looks to the device like a **physical USB mouse and keyboard**. Android draws its own pointer, and tapping a text field does not bring up the soft keyboard (Gboard and similar).
+- While it is on, the Input keyboard switches to the **US layout** (and returns to the layout chosen in settings when off). The device has no JIS layout for physical keyboards and always resolves attached keyboards as US. RDP sessions keep the usual layout.
+- Because of that, the half/full-width and yen keys are not available during Android control. Switch the Japanese input method on the device itself.
+- Only the official WingRDP Input can control Android. Display receives input through a signature-protected Binder service, so a custom Input connected over TCP can control RDP only.
+- On devices where the virtual devices cannot be created, it falls back to the previous method, which shows an arrow pointer and needs the overlay permission (granted through Shizuku when possible; otherwise the "Display over other apps" settings screen opens).
+- Some keys or coordinates may not be injectable depending on the device and OS version. Treat it as experimental.
+
+## Check for updates
+
+Tap **Settings → App info → Check for updates** in the Display app. If a newer release is available, the official GitHub release page opens. Download and install both the Display and Input APKs when updating.
+
+### Automatic updates with Obtainium
+
+[Obtainium](https://github.com/ImranR98/Obtainium) can track stable GitHub releases for you. Stable APK filenames are fixed without a version number: `WingRDP-Display.apk` and `WingRDP-Input.apk`.
+
+- [Add WingRDP (Display) to Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.wingrdp.main%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FKAKURITU-P%2FWingRDP%22%2C%22author%22%3A%22KAKURITU-P%22%2C%22name%22%3A%22WingRDP%EF%BC%88%E8%A1%A8%E7%A4%BA%EF%BC%89%22%2C%22preferredApkIndex%22%3A0%2C%22additionalSettings%22%3A%22%7B%5C%22includePrereleases%5C%22%3Atrue%2C%5C%22includeDrafts%5C%22%3Afalse%2C%5C%22fallbackToOlderReleases%5C%22%3Atrue%2C%5C%22filterReleaseTitlesByRegEx%5C%22%3A%5C%22%5C%22%2C%5C%22invertReleaseTitlesFilter%5C%22%3Afalse%2C%5C%22filterReleaseNotesByRegEx%5C%22%3A%5C%22%5C%22%2C%5C%22invertReleaseNotesFilter%5C%22%3Afalse%2C%5C%22verifyLatestTag%5C%22%3Afalse%2C%5C%22sortMethodChoice%5C%22%3A%5C%22date%5C%22%2C%5C%22useLatestAssetDateAsReleaseDate%5C%22%3Afalse%2C%5C%22releaseTitleAsVersion%5C%22%3Afalse%2C%5C%22versionExtractionRegEx%5C%22%3A%5C%22%5C%22%2C%5C%22matchGroupToUse%5C%22%3A%5C%22%5C%22%2C%5C%22versionDetection%5C%22%3Atrue%2C%5C%22releaseDateAsVersion%5C%22%3Afalse%2C%5C%22useVersionCodeAsOSVersion%5C%22%3Afalse%2C%5C%22apkFilterRegEx%5C%22%3A%5C%22%5C%22%2C%5C%22invertAPKFilter%5C%22%3Afalse%2C%5C%22autoApkFilterByArch%5C%22%3Atrue%2C%5C%22includeZips%5C%22%3Afalse%2C%5C%22zippedApkFilterRegEx%5C%22%3A%5C%22%5C%22%2C%5C%22includeTarballs%5C%22%3Afalse%2C%5C%22tarballedApkFilterRegEx%5C%22%3A%5C%22%5C%22%2C%5C%22minimumUpdateAgeDays%5C%22%3A%5C%22%5C%22%2C%5C%22exemptFromBackgroundUpdates%5C%22%3Afalse%2C%5C%22skipUpdateNotifications%5C%22%3Afalse%2C%5C%22refreshBeforeDownload%5C%22%3Afalse%2C%5C%22detectionDateAsReleaseDate%5C%22%3Afalse%2C%5C%22trackOnly%5C%22%3Afalse%2C%5C%22appName%5C%22%3A%5C%22%5C%22%2C%5C%22appAuthor%5C%22%3A%5C%22%5C%22%2C%5C%22installerMode%5C%22%3A%5C%22%5C%22%2C%5C%22shizukuPretendToBeGooglePlay%5C%22%3Afalse%2C%5C%22allowInsecure%5C%22%3Afalse%2C%5C%22allowedSigningCertHashes%5C%22%3A%5C%22%5C%22%2C%5C%22about%5C%22%3A%5C%22%5C%22%2C%5C%22updateHealthStaleRelease%5C%22%3A%5C%22%5C%22%2C%5C%22updateHealthStaleVersion%5C%22%3A%5C%22%5C%22%2C%5C%22updateHealthFailedChecks%5C%22%3A%5C%22%5C%22%2C%5C%22updateHealthArchived%5C%22%3A%5C%22%5C%22%2C%5C%22updateHealthFilteredReleases%5C%22%3A%5C%22%5C%22%7D%22%2C%22overrideSource%22%3Anull%7D)
+- [Add WingRDP (Input) to Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.wingrdp.pad%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FKAKURITU-P%2FWingRDP%22%2C%22author%22%3A%22KAKURITU-P%22%2C%22name%22%3A%22WingRDP%EF%BC%88%E5%85%A5%E5%8A%9B%EF%BC%89%22%2C%22preferredApkIndex%22%3A1%2C%22additionalSettings%22%3A%22%7B%5C%22includePrereleases%5C%22%3Atrue%2C%5C%22includeDrafts%5C%22%3Afalse%2C%5C%22fallbackToOlderReleases%5C%22%3Atrue%2C%5C%22filterReleaseTitlesByRegEx%5C%22%3A%5C%22%5C%22%2C%5C%22invertReleaseTitlesFilter%5C%22%3Afalse%2C%5C%22filterReleaseNotesByRegEx%5C%22%3A%5C%22%5C%22%2C%5C%22invertReleaseNotesFilter%5C%22%3Afalse%2C%5C%22verifyLatestTag%5C%22%3Afalse%2C%5C%22sortMethodChoice%5C%22%3A%5C%22date%5C%22%2C%5C%22useLatestAssetDateAsReleaseDate%5C%22%3Afalse%2C%5C%22releaseTitleAsVersion%5C%22%3Afalse%2C%5C%22versionExtractionRegEx%5C%22%3A%5C%22%5C%22%2C%5C%22matchGroupToUse%5C%22%3A%5C%22%5C%22%2C%5C%22versionDetection%5C%22%3Atrue%2C%5C%22releaseDateAsVersion%5C%22%3Afalse%2C%5C%22useVersionCodeAsOSVersion%5C%22%3Afalse%2C%5C%22apkFilterRegEx%5C%22%3A%5C%22%5C%22%2C%5C%22invertAPKFilter%5C%22%3Afalse%2C%5C%22autoApkFilterByArch%5C%22%3Atrue%2C%5C%22includeZips%5C%22%3Afalse%2C%5C%22zippedApkFilterRegEx%5C%22%3A%5C%22%5C%22%2C%5C%22includeTarballs%5C%22%3Afalse%2C%5C%22tarballedApkFilterRegEx%5C%22%3A%5C%22%5C%22%2C%5C%22minimumUpdateAgeDays%5C%22%3A%5C%22%5C%22%2C%5C%22exemptFromBackgroundUpdates%5C%22%3Afalse%2C%5C%22skipUpdateNotifications%5C%22%3Afalse%2C%5C%22refreshBeforeDownload%5C%22%3Afalse%2C%5C%22detectionDateAsReleaseDate%5C%22%3Afalse%2C%5C%22trackOnly%5C%22%3Afalse%2C%5C%22appName%5C%22%3A%5C%22%5C%22%2C%5C%22appAuthor%5C%22%3A%5C%22%5C%22%2C%5C%22installerMode%5C%22%3A%5C%22%5C%22%2C%5C%22shizukuPretendToBeGooglePlay%5C%22%3Afalse%2C%5C%22allowInsecure%5C%22%3Afalse%2C%5C%22allowedSigningCertHashes%5C%22%3A%5C%22%5C%22%2C%5C%22about%5C%22%3A%5C%22%5C%22%2C%5C%22updateHealthStaleRelease%5C%22%3A%5C%22%5C%22%2C%5C%22updateHealthStaleVersion%5C%22%3A%5C%22%5C%22%2C%5C%22updateHealthFailedChecks%5C%22%3A%5C%22%5C%22%2C%5C%22updateHealthArchived%5C%22%3A%5C%22%5C%22%2C%5C%22updateHealthFilteredReleases%5C%22%3A%5C%22%5C%22%7D%22%2C%22overrideSource%22%3Anull%7D)
 
 
+1. In Obtainium, add `https://github.com/KAKURITU-P/WingRDP` as a GitHub source.
+2. Set the APK filter to `WingRDP-Display.apk` and register the Display app.
+3. Add the same URL again, set the APK filter to `WingRDP-Input.apk`, and register the Input app.
+4. Leave **Include prereleases** off so the debug crash-investigation builds are ignored.
 
-LG Wing のスイベルモードで、上画面に Windows PC、下画面にキーボードとタッチパッドを表示する RDP クライアントです。
+> Migrating from the old debug-key build still requires one manual step: export a backup first, uninstall both Display and Input, install the stable build, then import the backup (see [the signing key note](#install)).
 
-最新版: [V1.3.1](https://github.com/KAKURITU-P/WingRDP/releases/tag/v1.3.1)
+## Troubleshooting
 
-表示言語とキーボード配列（JIS / US）は Display の「詳細設定」で変更できます。初期値は端末設定に従い、日本語設定では日本語＋JIS、それ以外では英語＋US になります。
+- **Input crashes without launching**: Check if WingRDP (Input) is added to the "Second Screen Apps" settings on your LG Wing.
+- **Input opens on the main display**: Move it to the lower display, or reopen WingRDP Input from the app list while the phone is in swivel mode.
+- **No secondary display is found**: Put the LG Wing in swivel mode, then reopen the Display app.
+- **Cannot connect to the PC**: Check Remote Desktop settings, the host and port (3389 by default), username and password, Windows Firewall, and LAN/VPN connectivity.
+- **APK update fails (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`)**: The signing key changed. Uninstall both Display and Input, then install the new APKs. Presets and settings are removed.
 
-## インストール
+## Notes
 
-1. [GitHub Releases](https://github.com/KAKURITU-P/WingRDP/releases) から **Display APK と Input APK の両方**をダウンロードします。
-2. LG Wing に両方の APK をインストールします。Androidから許可を求められたら、このAPKを開いたアプリにインストールを許可してください。
-3. LG Wing をスイベルモードにします。
+- MediaCodec hardware-decodes H.264 when the server negotiates and sends H.264. Audio uses FreeRDP OpenSL ES.
+- The negotiated codec depends on the RDP server.
+- Developer and build instructions are in [BUILDING.md](BUILDING.md).
+- To build a custom Input app, see the [input protocol specification and Kotlin sample](docs/INPUT_PROTOCOL.md). Select it as the auto-launch app in Settings, or launch it manually; it connects to Display directly.
+- Archived per-version release notes are collected in [docs/release-notes](docs/release-notes/README.md).
 
-このアプリは LG Wing のセカンド画面を前提にしています。
+## Third-party licenses
 
-> **重要（署名鍵の変更）**: 新しいリリースのAPKはこれまでのデバッグ鍵とは異なる署名鍵を使います。上書き更新できないため、既存ユーザーは **WingRDP（表示）と WingRDP（入力）の両方を一度アンインストールしてから** 新しいAPKをインストールしてください。アンインストールすると保存した接続先プリセットと設定は消えるため、事前に控えを取ってください。
-
-## 接続する
-
-1. **WingRDP (Display)** を開きます。
-2. 保存済み接続先があれば「接続先プリセット」から選びます。初回はホスト名またはIPアドレス（`host:port` 形式も可。省略時は 3389）、ユーザー名（`DOMAIN\user` 形式も可）、パスワードを入力し、リモート解像度を選びます。
-3. 初回の接続先を保存するには、プリセット名を入力して「接続先を保存」を押します。認証情報は端末内の暗号化ストレージに保存されます。
-4. 「接続」を押します。スイベルして下画面を検出するとRDP接続を開始し、「詳細設定」で選んだ入力アプリ（未選択なら **WingRDP (Input)**）が下画面に開きます。
-
-接続先のWindows PCでリモートデスクトップ接続を有効にし、スマホからPCへ到達できるネットワーク（同一LANまたはVPN）を用意してください。
-
-## 詳細設定
-
-Display の「詳細設定」から以下を変更できます。
-
-- **表示言語**: 端末設定に従う / 日本語 / 英語
-- **キーボード配列**: 端末設定に従う / JIS / US
-- **テーマ**: 端末に合わせる / ダークモード / ホワイトモード。Display と WingRDP Input の両方に適用されます
-- **自動起動する入力アプリ**: 「追加」でアプリを登録し、既定または追加したアプリから選択。未選択（既定）なら WingRDP Input を起動します
-- **バックアップ**: 接続先プリセット（ポート・ドメイン・解像度を含む）と上記設定を JSON に書き出し／読み込みします
-- **アプリ情報**: 「更新を確認」と「サードパーティライセンス」はここにあります
-
-「接続」と「設定を保存して戻る」は水色の強調ボタンです。変更を破棄して戻る場合は「保存せずに戻る」を押してください。
-
-言語・配列・テーマは入力アプリへ `config` イベントで通知されます。設定を変更したら、入力アプリを再接続すると反映されます（WingRDP Input は設定画面を閉じると再接続されます）。自作 Input を選べば下画面へ自動起動もできますし、手動で起動して接続することもできます。
-
-## バックアップ
-
-Display の「詳細設定」にある **「バックアップを書き出す」** で、接続先プリセットと詳細設定を JSON ファイルに保存できます。書き出し時にパスワード込み／なしを選べます（込みの場合は平文 JSON になるため保管場所に注意してください）。同じ画面の **「バックアップを読み込む」** で復元できます。
-
-署名鍵変更に伴う移行手順は [RELEASE_NOTICE.md](RELEASE_NOTICE.md) を参照してください。
-
-## 操作する
-
-### キーボード
-
-- 通常はQWERTY配列です。最下段に Ctrl・Alt・Win があります。
-- `?123` で記号キー、`ABC` で英字キーに戻ります。
-- `Fn` でF1〜F12、矢印、Home/End、Page Up/Downなどに切り替わります。
-- キー左上に薄く表示された記号は、キーを長押しして入力できます。
-- Ctrl / Alt / Shift / Win はタップで修飾キーを固定でき、もう一度タップするとそのキー単体を入力して解除します。Shift / Alt / Win は次のキー入力後に自動解除されます（Win+D / Alt+Tab など）。Ctrl は固定が続くので、使い終わったらもう一度タップしてください。
-- `Fn` と `?123` / `ABC` は排他的なレイヤー切替です（同時には有効になりません）。
-- 配列は Display の「詳細設定」で JIS / US / 端末設定に従う から選べます。
-
-### タッチパッド
-
-- 中央を1本指で動かす: ポインター移動
-- 1本指でタップ: 左クリック
-- 2本指でタップ: 右クリック
-- 1本指で長押しして動かす: ドラッグ
-- 右端の帯を1本指で上下に動かす: スクロール
-- 2本指で動かす: スクロール
-
-### Input画面のボタン
-
-- **Dispタッチ ON/OFF**: 上画面をタップしてリモートPCをクリックする操作の有効/無効を切り替えます。Input側のタッチパッド操作には影響しません。
-- **振動 ON/OFF**: キーボードやタッチパッドの触覚フィードバックを切り替えます。
-- **切断**: RDP接続を終了します。
-
-## Android 操作モード
-
-[Shizuku](https://shizuku.rikka.app/) を使って、WingPad のキーボード・トラックパッドから Android 端末自体を操作できます。RDP とは独立した実験的機能です。
-
-- 事前に Shizuku をインストールして起動しておきます。
-- 詳細設定の **「実験的機能を有効化する」** を ON にして保存すると、接続画面に **「Android操作（実験的）」** が現れます。これを押して ON にします。もう一度押すまで ON のままです（Input が切断されたり RDP 接続中になったりすると OFF になります）。
-- ON の間、正規の WingRDP Input が端末にとって **本物の USB マウス・キーボード** として見えます。ポインターは Android 自身がメインディスプレイに描き、入力欄をクリックしてもソフトキーボード（Gboard など）は出ません。
-- ON の間、Input のキーボードは **US 配列** に切り替わります（OFF にすると、詳細設定で選んだ配列に戻ります）。Wing は物理キーボード用の JIS 配列を持たず、接続したキーボードを常に US 配列として解釈するためです。RDP 接続中はいつもの配列のままです。
-- そのため Android 操作中は 半角/全角 と ￥ のキーは使えません。日本語入力への切り替えは、本体の画面で行ってください。
-- 正規の WingRDP Input だけが操作できます。Display と同一署名のアプリだけが接続できる署名権限付き Binder サービスで受け取るため、TCP で接続する自作 Input からは Android を操作できません（RDP の操作のみ）。
-- 仮想デバイスを作れない端末では、従来の方式（矢印カーソルの表示）で動きます。その場合はオーバーレイ権限が必要で、Shizuku から自動で許可を試み、できなければ「他のアプリの上に重ねて表示」の設定画面が開きます。
-- 端末や OS のバージョンによっては、注入できないキーや座標があります。実験的機能としてお試しください。
-
-## 更新する
-
-Display画面の **「詳細設定」→「アプリ情報」→「更新を確認」** を押します。新しいバージョンが見つかると公式GitHubリリースページが開きます。更新時も Display APK と Input APK の両方をダウンロードしてインストールしてください。
-
-### Obtainium で自動更新する
-
-[Obtainium](https://github.com/ImranR98/Obtainium) を使うと、GitHub Releases の安定版を自動で通知・インストールできます。安定版の APK 名はバージョン番号を含まない `WingRDP-Display.apk` / `WingRDP-Input.apk` に固定されています。
-
-- [WingRDP (Display) - Obtainium で追加](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.wingrdp.main%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FKAKURITU-P%2FWingRDP%22%2C%22author%22%3A%22KAKURITU-P%22%2C%22name%22%3A%22WingRDP%EF%BC%88%E8%A1%A8%E7%A4%BA%EF%BC%89%22%2C%22preferredApkIndex%22%3A0%2C%22additionalSettings%22%3A%22%7B%5C%22includePrereleases%5C%22%3Atrue%2C%5C%22includeDrafts%5C%22%3Afalse%2C%5C%22fallbackToOlderReleases%5C%22%3Atrue%2C%5C%22filterReleaseTitlesByRegEx%5C%22%3A%5C%22%5C%22%2C%5C%22invertReleaseTitlesFilter%5C%22%3Afalse%2C%5C%22filterReleaseNotesByRegEx%5C%22%3A%5C%22%5C%22%2C%5C%22invertReleaseNotesFilter%5C%22%3Afalse%2C%5C%22verifyLatestTag%5C%22%3Afalse%2C%5C%22sortMethodChoice%5C%22%3A%5C%22date%5C%22%2C%5C%22useLatestAssetDateAsReleaseDate%5C%22%3Afalse%2C%5C%22releaseTitleAsVersion%5C%22%3Afalse%2C%5C%22versionExtractionRegEx%5C%22%3A%5C%22%5C%22%2C%5C%22matchGroupToUse%5C%22%3A%5C%22%5C%22%2C%5C%22versionDetection%5C%22%3Atrue%2C%5C%22releaseDateAsVersion%5C%22%3Afalse%2C%5C%22useVersionCodeAsOSVersion%5C%22%3Afalse%2C%5C%22apkFilterRegEx%5C%22%3A%5C%22%5C%22%2C%5C%22invertAPKFilter%5C%22%3Afalse%2C%5C%22autoApkFilterByArch%5C%22%3Atrue%2C%5C%22includeZips%5C%22%3Afalse%2C%5C%22zippedApkFilterRegEx%5C%22%3A%5C%22%5C%22%2C%5C%22includeTarballs%5C%22%3Afalse%2C%5C%22tarballedApkFilterRegEx%5C%22%3A%5C%22%5C%22%2C%5C%22minimumUpdateAgeDays%5C%22%3A%5C%22%5C%22%2C%5C%22exemptFromBackgroundUpdates%5C%22%3Afalse%2C%5C%22skipUpdateNotifications%5C%22%3Afalse%2C%5C%22refreshBeforeDownload%5C%22%3Afalse%2C%5C%22detectionDateAsReleaseDate%5C%22%3Afalse%2C%5C%22trackOnly%5C%22%3Afalse%2C%5C%22appName%5C%22%3A%5C%22%5C%22%2C%5C%22appAuthor%5C%22%3A%5C%22%5C%22%2C%5C%22installerMode%5C%22%3A%5C%22%5C%22%2C%5C%22shizukuPretendToBeGooglePlay%5C%22%3Afalse%2C%5C%22allowInsecure%5C%22%3Afalse%2C%5C%22allowedSigningCertHashes%5C%22%3A%5C%22%5C%22%2C%5C%22about%5C%22%3A%5C%22%5C%22%2C%5C%22updateHealthStaleRelease%5C%22%3A%5C%22%5C%22%2C%5C%22updateHealthStaleVersion%5C%22%3A%5C%22%5C%22%2C%5C%22updateHealthFailedChecks%5C%22%3A%5C%22%5C%22%2C%5C%22updateHealthArchived%5C%22%3A%5C%22%5C%22%2C%5C%22updateHealthFilteredReleases%5C%22%3A%5C%22%5C%22%7D%22%2C%22overrideSource%22%3Anull%7D
-)
-- [WingRDP (Input) - Obtainium で追加](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.wingrdp.pad%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FKAKURITU-P%2FWingRDP%22%2C%22author%22%3A%22KAKURITU-P%22%2C%22name%22%3A%22WingRDP%EF%BC%88%E5%85%A5%E5%8A%9B%EF%BC%89%22%2C%22preferredApkIndex%22%3A1%2C%22additionalSettings%22%3A%22%7B%5C%22includePrereleases%5C%22%3Atrue%2C%5C%22includeDrafts%5C%22%3Afalse%2C%5C%22fallbackToOlderReleases%5C%22%3Atrue%2C%5C%22filterReleaseTitlesByRegEx%5C%22%3A%5C%22%5C%22%2C%5C%22invertReleaseTitlesFilter%5C%22%3Afalse%2C%5C%22filterReleaseNotesByRegEx%5C%22%3A%5C%22%5C%22%2C%5C%22invertReleaseNotesFilter%5C%22%3Afalse%2C%5C%22verifyLatestTag%5C%22%3Afalse%2C%5C%22sortMethodChoice%5C%22%3A%5C%22date%5C%22%2C%5C%22useLatestAssetDateAsReleaseDate%5C%22%3Afalse%2C%5C%22releaseTitleAsVersion%5C%22%3Afalse%2C%5C%22versionExtractionRegEx%5C%22%3A%5C%22%5C%22%2C%5C%22matchGroupToUse%5C%22%3A%5C%22%5C%22%2C%5C%22versionDetection%5C%22%3Atrue%2C%5C%22releaseDateAsVersion%5C%22%3Afalse%2C%5C%22useVersionCodeAsOSVersion%5C%22%3Afalse%2C%5C%22apkFilterRegEx%5C%22%3A%5C%22%5C%22%2C%5C%22invertAPKFilter%5C%22%3Afalse%2C%5C%22autoApkFilterByArch%5C%22%3Atrue%2C%5C%22includeZips%5C%22%3Afalse%2C%5C%22zippedApkFilterRegEx%5C%22%3A%5C%22%5C%22%2C%5C%22includeTarballs%5C%22%3Afalse%2C%5C%22tarballedApkFilterRegEx%5C%22%3A%5C%22%5C%22%2C%5C%22minimumUpdateAgeDays%5C%22%3A%5C%22%5C%22%2C%5C%22exemptFromBackgroundUpdates%5C%22%3Afalse%2C%5C%22skipUpdateNotifications%5C%22%3Afalse%2C%5C%22refreshBeforeDownload%5C%22%3Afalse%2C%5C%22detectionDateAsReleaseDate%5C%22%3Afalse%2C%5C%22trackOnly%5C%22%3Afalse%2C%5C%22appName%5C%22%3A%5C%22%5C%22%2C%5C%22appAuthor%5C%22%3A%5C%22%5C%22%2C%5C%22installerMode%5C%22%3A%5C%22%5C%22%2C%5C%22shizukuPretendToBeGooglePlay%5C%22%3Afalse%2C%5C%22allowInsecure%5C%22%3Afalse%2C%5C%22allowedSigningCertHashes%5C%22%3A%5C%22%5C%22%2C%5C%22about%5C%22%3A%5C%22%5C%22%2C%5C%22updateHealthStaleRelease%5C%22%3A%5C%22%5C%22%2C%5C%22updateHealthStaleVersion%5C%22%3A%5C%22%5C%22%2C%5C%22updateHealthFailedChecks%5C%22%3A%5C%22%5C%22%2C%5C%22updateHealthArchived%5C%22%3A%5C%22%5C%22%2C%5C%22updateHealthFilteredReleases%5C%22%3A%5C%22%5C%22%7D%22%2C%22overrideSource%22%3Anull%7D
-)
-
-
-1. Obtainium で GitHub ソースとして `https://github.com/KAKURITU-P/WingRDP` を追加します
-2. APK フィルタに `WingRDP-Display.apk` を指定して Display を登録します
-3. 同じ URL をもう一度追加し、APK フィルタに `WingRDP-Input.apk` を指定して Input を登録します
-4. **「Include prereleases」はオフ**のままにしてください（クラッシュ調査用の debug プレリリースを拾わないため）
-
-> 旧 debug 鍵版からの移行は一度だけ手動が必要です。先に「バックアップを書き出す」で設定を保存し、Display と Input の両方をアンインストールしてから安定版をインストールし、バックアップを読み込んでください（[署名鍵の変更](#インストール)を参照）。
-
-## 困ったとき
-
-- **Inputが起動せずに落ちてしまう**: LG Wing本体の「セカンドスクリーンアプリ」の設定にWingRDP（Input）が追加されているか確認してください。
-- **Inputが上画面に出る**: WingRDP Inputを下画面で起動してください。上画面に出た場合は、WingRDPのアプリ一覧からInputを開き直します。
-- **セカンド画面が見つからない**: LG WingをスイベルモードにしてからDisplayアプリを開き直します。
-- **PCに接続できない**: PCのリモートデスクトップ設定、ホストとポート（既定 3389）、ユーザー名・パスワード、Windowsファイアウォール、LAN/VPN接続を確認します。
-- **APKの更新に失敗する（`INSTALL_FAILED_UPDATE_INCOMPATIBLE`）**: 署名鍵が変わったため、DisplayとInputの両方をアンインストールしてから新しいAPKを入れ直してください。プリセットと設定は消えます。
-
-## 補足
-
-- RDP映像はサーバーがH.264を選択した場合にMediaCodecでハードウェアデコードします。音声出力はFreeRDPのOpenSL ESを使用します。
-- H.264を使うかどうかは接続先サーバーとのネゴシエーションによります。
-- 開発・ビルド手順は [BUILDING.md](BUILDING.md) を参照してください。
-- 独自のInputアプリを作る場合は、[入力プロトコル仕様とKotlinサンプル](docs/INPUT_PROTOCOL.ja.md)を参照してください。「詳細設定」で自作アプリを自動起動先に選ぶか、手動で起動して接続します。
-- 過去のバージョン別リリースノートは [docs/release-notes](docs/release-notes/README.md) にまとめています。
-
-## サードパーティライセンス
-
-Displayアプリの接続先フォームにある「サードパーティライセンス」から、同梱しているFreeRDPとOpenSSLのライセンス全文を確認できます。詳細と第三者ライセンス文書は [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) を参照してください。
+Open the Display app's connection form and tap **Third-party licenses** to view the full license texts bundled for FreeRDP and OpenSSL. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for versions and license details.

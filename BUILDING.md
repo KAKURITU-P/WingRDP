@@ -1,6 +1,6 @@
 # Building WingRDP
 
-Developer setup and build notes. For installation and app usage, see [README.md](README.md) or [README.en.md](README.en.md).
+Developer setup and build notes. For installation and app usage, see [README.md](README.md) or [README.ja.md](README.ja.md).
 
 ## Toolchain
 

@@ -137,9 +137,9 @@ export GRADLE_USER_HOME="H:/AIcoder/LGWingRDP/gradle-home"
 
 ## 参照
 
-- `README.md` / `README.en.md` — 利用者向け操作マニュアル（日英）
+- `README.md` / `README.ja.md` — 利用者向け操作マニュアル（英日）
 - `BUILDING.md` — 開発・ビルド手順
 - `LICENSE` — Apache License 2.0
-- README: `README.md`（日本語）、`README.en.md`（英語）
+- README: `README.md`（英語）、`README.ja.md`（日本語）
 - リリース: [GitHub Releases](https://github.com/KAKURITU-P/WingRDP/releases)
 - リポジトリ: https://github.com/KAKURITU-P/WingRDP
