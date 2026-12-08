@@ -5,11 +5,13 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.AttributeSet
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
 import androidx.core.content.ContextCompat
+import kotlin.math.exp
 import kotlin.math.hypot
 
 /**
@@ -43,6 +45,7 @@ class TouchPadView @JvmOverloads constructor(
     var sensitivity = 1.8f
     var scrollFactor = 1.5f
     var naturalScroll = false
+    var scrollInertia = false
 
     private val handler = Handler(Looper.getMainLooper())
     private var gesture = Gesture.IDLE
@@ -65,6 +68,15 @@ class TouchPadView @JvmOverloads constructor(
     private var scrollRemainderX = 0f
     private var scrollRemainderY = 0f
     private var twoFingerScrollSent = false
+    private var scrollVelocityX = 0f
+    private var scrollVelocityY = 0f
+    private var lastScrollEventTime = 0L
+    private var flingVelocityX = 0f
+    private var flingVelocityY = 0f
+    private var flingRemainderX = 0f
+    private var flingRemainderY = 0f
+    private var lastFlingTimeMs = 0L
+    private var flinging = false
 
     private val buttonStripHeightPx = 48f * resources.displayMetrics.density
 
@@ -77,6 +89,37 @@ class TouchPadView @JvmOverloads constructor(
             suppressTap = true
             performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
             listener?.onButton("left", true)
+        }
+    }
+
+    private val flingRunnable = object : Runnable {
+        override fun run() {
+            if (!flinging) return
+            val now = SystemClock.uptimeMillis()
+            val dtMs = (now - lastFlingTimeMs).coerceIn(1L, 100L)
+            lastFlingTimeMs = now
+            val dt = dtMs / 1000f
+
+            val scaledX = flingVelocityX * dt + flingRemainderX
+            val scaledY = flingVelocityY * dt + flingRemainderY
+            val scrollX = scaledX.toInt()
+            val scrollY = scaledY.toInt()
+            flingRemainderX = scaledX - scrollX
+            flingRemainderY = scaledY - scrollY
+            if (scrollX != 0 || scrollY != 0) listener?.onScroll(scrollX, scrollY)
+
+            val friction = exp(-FLING_FRICTION_PER_SEC * dt.toDouble()).toFloat()
+            flingVelocityX *= friction
+            flingVelocityY *= friction
+            if (hypot(flingVelocityX, flingVelocityY) >= FLING_MIN_VELOCITY) {
+                handler.postDelayed(this, FLING_FRAME_MS)
+            } else {
+                flinging = false
+                flingVelocityX = 0f
+                flingVelocityY = 0f
+                flingRemainderX = 0f
+                flingRemainderY = 0f
+            }
         }
     }
 
@@ -165,6 +208,7 @@ class TouchPadView @JvmOverloads constructor(
     }
 
     private fun handleDown(event: MotionEvent) {
+        stopScrollFling()
         handler.removeCallbacks(longPressRunnable)
         resetGestureState()
 
@@ -223,6 +267,7 @@ class TouchPadView @JvmOverloads constructor(
                 scrollRemainderX = 0f
                 scrollRemainderY = 0f
                 twoFingerScrollSent = false
+                resetScrollVelocity(event.eventTime)
                 totalDist = 0f
                 downTime = event.eventTime
                 activePointerId = NO_POINTER
@@ -280,9 +325,11 @@ class TouchPadView @JvmOverloads constructor(
         val x = event.getX(index)
         val y = event.getY(index)
         val direction = if (naturalScroll) -1f else 1f
-        val scaledY = (y - lastY) * scrollFactor * direction + scrollRemainderY
+        val rawDy = (y - lastY) * scrollFactor * direction
+        val scaledY = rawDy + scrollRemainderY
         val scrollY = scaledY.toInt()
         scrollRemainderY = scaledY - scrollY
+        recordScrollVelocity(0f, rawDy, event.eventTime)
         if (scrollY != 0) listener?.onScroll(0, scrollY)
         lastX = x
         lastY = y
@@ -301,12 +348,15 @@ class TouchPadView @JvmOverloads constructor(
         totalDist += hypot(midDx, midDy)
 
         val direction = if (naturalScroll) -1f else 1f
-        val scaledX = midDx * scrollFactor * direction + scrollRemainderX
-        val scaledY = midDy * scrollFactor * direction + scrollRemainderY
+        val rawDx = midDx * scrollFactor * direction
+        val rawDy = midDy * scrollFactor * direction
+        val scaledX = rawDx + scrollRemainderX
+        val scaledY = rawDy + scrollRemainderY
         val scrollX = scaledX.toInt()
         val scrollY = scaledY.toInt()
         scrollRemainderX = scaledX - scrollX
         scrollRemainderY = scaledY - scrollY
+        recordScrollVelocity(rawDx, rawDy, event.eventTime)
         if (scrollX != 0 || scrollY != 0) {
             twoFingerScrollSent = true
             listener?.onScroll(scrollX, scrollY)
@@ -400,6 +450,12 @@ class TouchPadView @JvmOverloads constructor(
 
     private fun finishGesture(event: MotionEvent, cancelled: Boolean) {
         handler.removeCallbacks(longPressRunnable)
+        val wasScrollGesture = gesture == Gesture.SCROLL ||
+            gesture == Gesture.TWO_FINGER_SCROLL || twoFingerScrollSent
+        val velocityX = scrollVelocityX
+        val velocityY = scrollVelocityY
+        val recentScroll = lastScrollEventTime != 0L &&
+            event.eventTime - lastScrollEventTime <= FLING_RECENT_MS
         when (gesture) {
             Gesture.MOVE -> {
                 if (leftButtonHeld) {
@@ -422,6 +478,9 @@ class TouchPadView @JvmOverloads constructor(
             Gesture.SCROLL, Gesture.TWO_FINGER_SCROLL, Gesture.IDLE -> Unit
         }
         resetGestureState()
+        if (!cancelled && wasScrollGesture && recentScroll) {
+            startScrollFling(velocityX, velocityY)
+        }
     }
 
     private fun remainingPointerId(
@@ -478,6 +537,46 @@ class TouchPadView @JvmOverloads constructor(
         listener?.onMove((dx * sensitivity).toInt(), (dy * sensitivity).toInt())
     }
 
+    private fun recordScrollVelocity(dx: Float, dy: Float, eventTime: Long) {
+        val dtMs = if (lastScrollEventTime == 0L) {
+            16L
+        } else {
+            (eventTime - lastScrollEventTime).coerceIn(1L, 100L)
+        }
+        lastScrollEventTime = eventTime
+        val dt = dtMs / 1000f
+        scrollVelocityX = scrollVelocityX * 0.65f + (dx / dt) * 0.35f
+        scrollVelocityY = scrollVelocityY * 0.65f + (dy / dt) * 0.35f
+    }
+
+    private fun resetScrollVelocity(eventTime: Long = 0L) {
+        scrollVelocityX = 0f
+        scrollVelocityY = 0f
+        lastScrollEventTime = eventTime
+    }
+
+    private fun startScrollFling(velocityX: Float, velocityY: Float) {
+        if (!scrollInertia) return
+        if (hypot(velocityX, velocityY) < FLING_MIN_VELOCITY) return
+        handler.removeCallbacks(flingRunnable)
+        flingVelocityX = velocityX
+        flingVelocityY = velocityY
+        flingRemainderX = 0f
+        flingRemainderY = 0f
+        lastFlingTimeMs = SystemClock.uptimeMillis()
+        flinging = true
+        handler.post(flingRunnable)
+    }
+
+    fun stopScrollFling() {
+        handler.removeCallbacks(flingRunnable)
+        flinging = false
+        flingVelocityX = 0f
+        flingVelocityY = 0f
+        flingRemainderX = 0f
+        flingRemainderY = 0f
+    }
+
     private fun resetGestureState() {
         gesture = Gesture.IDLE
         activePointerId = NO_POINTER
@@ -491,10 +590,12 @@ class TouchPadView @JvmOverloads constructor(
         scrollRemainderX = 0f
         scrollRemainderY = 0f
         twoFingerScrollSent = false
+        resetScrollVelocity()
     }
 
     override fun onDetachedFromWindow() {
         handler.removeCallbacks(longPressRunnable)
+        stopScrollFling()
         resetGestureState()
         super.onDetachedFromWindow()
     }
@@ -505,5 +606,9 @@ class TouchPadView @JvmOverloads constructor(
         private const val TAP_MAX_DIST = 24f
         private const val TAP_MAX_TIME = 250L
         private const val LONG_PRESS_TIME = 400L
+        private const val FLING_MIN_VELOCITY = 80f
+        private const val FLING_FRICTION_PER_SEC = 4.0f
+        private const val FLING_FRAME_MS = 16L
+        private const val FLING_RECENT_MS = 150L
     }
 }

@@ -71,6 +71,7 @@
     <string name="settings_cursor_speed">Cursor speed</string>
     <string name="settings_scroll_speed">Scroll speed</string>
     <string name="settings_natural_scroll">Natural scrolling (reverse direction)</string>
+    <string name="settings_scroll_inertia">Scroll inertia</string>
     <string name="settings_keep_screen_on">Keep screen on during RDP</string>
     <string name="settings_keep_screen_on_hint">Prevents the display from sleeping while an RDP session is connected.</string>
     <string name="settings_connection_quality">Connection quality</string>

@@ -46,6 +46,7 @@ class SettingsActivity : AppCompatActivity() {
     private lateinit var scrollSpeedSeekBar: SeekBar
     private lateinit var scrollSpeedLabel: TextView
     private lateinit var naturalScrollSwitch: SwitchCompat
+    private lateinit var scrollInertiaSwitch: SwitchCompat
     private lateinit var keepScreenOnSwitch: SwitchCompat
     private lateinit var inputAppSpinner: Spinner
     private lateinit var apps: List<AppSettings.InputApp>
@@ -280,6 +281,12 @@ class SettingsActivity : AppCompatActivity() {
         }
         root.addView(naturalScrollSwitch)
 
+        scrollInertiaSwitch = SwitchCompat(this).apply {
+            text = getString(R.string.settings_scroll_inertia)
+            isChecked = AppSettings.scrollInertia(this@SettingsActivity)
+        }
+        root.addView(scrollInertiaSwitch)
+
         keepScreenOnSwitch = SwitchCompat(this).apply {
             text = getString(R.string.settings_keep_screen_on)
             isChecked = AppSettings.keepScreenOn(this@SettingsActivity)
@@ -383,6 +390,10 @@ class SettingsActivity : AppCompatActivity() {
                 this@SettingsActivity,
                 naturalScrollSwitch.isChecked,
             )
+            AppSettings.setScrollInertia(
+                this@SettingsActivity,
+                scrollInertiaSwitch.isChecked,
+            )
             AppSettings.setKeepScreenOn(
                 this@SettingsActivity,
                 keepScreenOnSwitch.isChecked,
@@ -483,6 +494,7 @@ class SettingsActivity : AppCompatActivity() {
             .coerceIn(0, 25)
         scrollSpeedLabel.text = String.format("%.1f", AppSettings.scrollSpeed(this))
         naturalScrollSwitch.isChecked = AppSettings.naturalScroll(this)
+        scrollInertiaSwitch.isChecked = AppSettings.scrollInertia(this)
         keepScreenOnSwitch.isChecked = AppSettings.keepScreenOn(this)
         addedApps.clear()
         addedApps.addAll(AppSettings.inputApps(this))

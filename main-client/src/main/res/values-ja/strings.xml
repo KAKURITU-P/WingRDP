@@ -71,6 +71,7 @@
     <string name="settings_cursor_speed">カーソル速度</string>
     <string name="settings_scroll_speed">スクロール速度</string>
     <string name="settings_natural_scroll">自然スクロール（方向を反転）</string>
+    <string name="settings_scroll_inertia">スクロール慣性</string>
     <string name="settings_keep_screen_on">RDP 接続中は画面を消灯しない</string>
     <string name="settings_keep_screen_on_hint">RDP セッション接続中に画面がスリープしないようにします。</string>
     <string name="settings_connection_quality">接続品質</string>

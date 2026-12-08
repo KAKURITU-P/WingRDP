@@ -55,6 +55,7 @@ object AppSettings {
     private const val KEY_CURSOR_SPEED = "cursor_speed"
     private const val KEY_SCROLL_SPEED = "scroll_speed"
     private const val KEY_NATURAL_SCROLL = "natural_scroll"
+    private const val KEY_SCROLL_INERTIA = "scroll_inertia"
     private const val KEY_KEEP_SCREEN_ON = "keep_screen_on"
     private const val KEY_CONNECTION_QUALITY = "connection_quality"
     private const val KEY_QUALITY_CUSTOM = "quality_custom"
@@ -115,6 +116,13 @@ object AppSettings {
 
     fun setNaturalScroll(context: Context, value: Boolean) =
         prefs(context).edit().putBoolean(KEY_NATURAL_SCROLL, value).commit()
+
+    /** Keeps scrolling with inertia after lifting fingers from two-finger / scroll-strip scrolling. */
+    fun scrollInertia(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_SCROLL_INERTIA, false)
+
+    fun setScrollInertia(context: Context, value: Boolean) =
+        prefs(context).edit().putBoolean(KEY_SCROLL_INERTIA, value).commit()
 
     /** Keeps the display awake while an RDP session is connected. */
     fun keepScreenOn(context: Context): Boolean =
@@ -225,5 +233,6 @@ object AppSettings {
         put("cursorSpeed", cursorSpeed(context).toDouble())
         put("scrollSpeed", scrollSpeed(context).toDouble())
         put("naturalScroll", naturalScroll(context))
+        put("scrollInertia", scrollInertia(context))
     }.toString()
 }

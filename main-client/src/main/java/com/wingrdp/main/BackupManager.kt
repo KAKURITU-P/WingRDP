@@ -40,6 +40,7 @@ object BackupManager {
             put("cursorSpeed", AppSettings.cursorSpeed(context))
             put("scrollSpeed", AppSettings.scrollSpeed(context))
             put("naturalScroll", AppSettings.naturalScroll(context))
+            put("scrollInertia", AppSettings.scrollInertia(context))
             put("keepScreenOn", AppSettings.keepScreenOn(context))
             put("connectionQuality", AppSettings.connectionQuality(context))
             put("qualityCustom", AppSettings.qualityCustom(context))
@@ -126,6 +127,7 @@ object BackupManager {
                 settings.optDouble("scrollSpeed", AppSettings.SCROLL_SPEED_DEFAULT.toDouble()).toFloat(),
             )
             AppSettings.setNaturalScroll(context, settings.optBoolean("naturalScroll", false))
+            AppSettings.setScrollInertia(context, settings.optBoolean("scrollInertia", false))
             AppSettings.setKeepScreenOn(context, settings.optBoolean("keepScreenOn", true))
             AppSettings.setConnectionQuality(
                 context,

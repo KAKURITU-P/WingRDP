@@ -153,6 +153,8 @@ class PadActivity : AppCompatActivity(), KeyboardView.Listener, TouchPadView.Lis
                 .getFloat(KEY_SCROLL_SPEED, 1.0f).coerceIn(0.5f, 3.0f)
             naturalScroll = getSharedPreferences(PREFS, MODE_PRIVATE)
                 .getBoolean(KEY_NATURAL_SCROLL, false)
+            scrollInertia = getSharedPreferences(PREFS, MODE_PRIVATE)
+                .getBoolean(KEY_SCROLL_INERTIA, false)
         }
         keyboard.touchDelegate = { ev -> touchpad.dispatchTouchEvent(ev) }
 
@@ -250,6 +252,7 @@ class PadActivity : AppCompatActivity(), KeyboardView.Listener, TouchPadView.Lis
             val cursorSpeed = event.optDouble("cursorSpeed", 1.0).toFloat()
             val scrollSpeed = event.optDouble("scrollSpeed", 1.0).toFloat()
             val naturalScroll = event.optBoolean("naturalScroll", false)
+            val scrollInertia = event.optBoolean("scrollInertia", false)
             val prefs = getSharedPreferences(PREFS, MODE_PRIVATE)
             val languageChanged = language != LocaleHelper.uiLanguage(this)
             val themeChanged = theme != prefs.getString(ThemeHelper.KEY_THEME, "")
@@ -260,12 +263,15 @@ class PadActivity : AppCompatActivity(), KeyboardView.Listener, TouchPadView.Lis
                 .putFloat(KEY_CURSOR_SPEED, cursorSpeed)
                 .putFloat(KEY_SCROLL_SPEED, scrollSpeed)
                 .putBoolean(KEY_NATURAL_SCROLL, naturalScroll)
+                .putBoolean(KEY_SCROLL_INERTIA, scrollInertia)
                 .apply()
             runOnUiThread {
                 keyboard.keyboardLayout = layout
                 touchpad.sensitivity = cursorSpeed.coerceIn(0.5f, 3.0f)
                 touchpad.scrollFactor = 1.5f * scrollSpeed.coerceIn(0.5f, 3.0f)
                 touchpad.naturalScroll = naturalScroll
+                touchpad.scrollInertia = scrollInertia
+                if (!scrollInertia) touchpad.stopScrollFling()
                 if (themeChanged) ThemeHelper.apply(this)
                 else if (languageChanged) recreate()
             }
@@ -315,5 +321,6 @@ class PadActivity : AppCompatActivity(), KeyboardView.Listener, TouchPadView.Lis
         private const val KEY_CURSOR_SPEED = "cursor_speed"
         private const val KEY_SCROLL_SPEED = "scroll_speed"
         private const val KEY_NATURAL_SCROLL = "natural_scroll"
+        private const val KEY_SCROLL_INERTIA = "scroll_inertia"
     }
 }

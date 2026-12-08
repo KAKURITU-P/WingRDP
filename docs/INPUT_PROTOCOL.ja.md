@@ -52,7 +52,7 @@ English version: [INPUT_PROTOCOL.md](INPUT_PROTOCOL.md)
 
 | `t` | フィールド | 動作 |
 | --- | --- | --- |
-| `config` | `uiLanguage`（`""` / `ja` / `en`）、`keyboardLayout`（`""` / `jis` / `us`）、`theme`（`""` / `dark` / `light`）、`cursorSpeed`（0.5〜3.0）、`scrollSpeed`（0.5〜3.0）、`naturalScroll`（真偽値） | Display の詳細設定を通知します。`""` は端末設定に従うことを意味します。WingRDP Input は値を保存し、表示とタッチパッドへ反映します。 |
+| `config` | `uiLanguage`（`""` / `ja` / `en`）、`keyboardLayout`（`""` / `jis` / `us`）、`theme`（`""` / `dark` / `light`）、`cursorSpeed`（0.5〜3.0）、`scrollSpeed`（0.5〜3.0）、`naturalScroll`（真偽値）、`scrollInertia`（真偽値） | Display の詳細設定を通知します。`""` は端末設定に従うことを意味します。WingRDP Input は値を保存し、表示とタッチパッドへ反映します。 |
 
 ### キーボードのスキャンコード
 
