@@ -93,7 +93,14 @@ class MainActivity : AppCompatActivity(), InputServer.Listener, FreerdpSession.L
     @Volatile private var displayTouchEnabled = true
     private var immersiveRdp = false
     private var padLaunchedForSession = false
-    private var padClientConnected = false
+    // Input channels are tracked separately so the log can tell the official
+    // Binder pad from a custom TCP pad, and either one disconnecting does not
+    // hide the other. padClientConnected remains the combined view used by
+    // the pad auto-launch check.
+    private var binderPadConnected = false
+    private var tcpPadConnected = false
+    private val padClientConnected: Boolean
+        get() = binderPadConnected || tcpPadConnected
 
     // ---- Auto reconnect ----
     private var lastConnectionSpec: ConnectionSpec? = null
@@ -150,16 +157,16 @@ class MainActivity : AppCompatActivity(), InputServer.Listener, FreerdpSession.L
         PadInputBridge.sink = object : PadInputBridge.Sink {
             override fun onPadConnected() {
                 runOnUiThread {
-                    padClientConnected = true
-                    appendLog(getString(R.string.log_pad_connected))
+                    binderPadConnected = true
+                    appendLog(getString(R.string.log_pad_binder_connected))
                     appendLog(getString(R.string.log_android_input_trusted))
                 }
             }
 
             override fun onPadDisconnected() {
                 runOnUiThread {
-                    padClientConnected = false
-                    appendLog(getString(R.string.log_pad_disconnected))
+                    binderPadConnected = false
+                    appendLog(getString(R.string.log_pad_binder_disconnected))
                     disarmAndroidInput("pad binder disconnected")
                 }
             }
@@ -302,8 +309,9 @@ class MainActivity : AppCompatActivity(), InputServer.Listener, FreerdpSession.L
             setTextColor(ContextCompat.getColor(this@MainActivity, R.color.text_strong))
             setPadding(48, 40, 48, 16)
             setOnClickListener {
-                logScroll.visibility =
-                    if (logScroll.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+                val showLog = logScroll.visibility != View.VISIBLE
+                logScroll.visibility = if (showLog) View.VISIBLE else View.GONE
+                if (showLog) scrollLogToBottom()
             }
         }
         titleView = title
@@ -1149,9 +1157,25 @@ class MainActivity : AppCompatActivity(), InputServer.Listener, FreerdpSession.L
     }
 
     private fun appendLog(line: String) {
+        // Follow the tail: keep the newest line visible unless the user has
+        // scrolled up to read older lines (or the log is currently hidden).
+        val followLog = !::logScroll.isInitialized ||
+            logScroll.visibility != View.VISIBLE || isLogNearBottom()
         val time = DateFormat.getTimeFormat(this).format(Date())
         logView.append("[$time] $line\n")
         Log.d("WingRDP", line)
+        if (followLog) scrollLogToBottom()
+    }
+
+    private fun isLogNearBottom(): Boolean {
+        val content = logScroll.getChildAt(0) ?: return true
+        val distanceToBottom = content.height - (logScroll.scrollY + logScroll.height)
+        return distanceToBottom <= dp(48)
+    }
+
+    private fun scrollLogToBottom() {
+        if (!::logScroll.isInitialized) return
+        logScroll.post { logScroll.fullScroll(View.FOCUS_DOWN) }
     }
 
     // ---- Session extras: keep screen on / clipboard / auto reconnect ----
@@ -1241,7 +1265,10 @@ class MainActivity : AppCompatActivity(), InputServer.Listener, FreerdpSession.L
         pendingRdpConnection = null
         pendingLandscapeSpec = null
         padLaunchedForSession = false
-        padClientConnected = false
+        // As before, clear the connected flags at session end so the next
+        // session can auto-launch the pad on the secondary display again.
+        binderPadConnected = false
+        tcpPadConnected = false
         remoteSizeConfigured = false
         requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         setRdpImmersive(false)
@@ -1276,14 +1303,14 @@ class MainActivity : AppCompatActivity(), InputServer.Listener, FreerdpSession.L
     }
 
     override fun onClientConnected(trusted: Boolean) = runOnUiThread {
-        padClientConnected = true
-        appendLog(getString(R.string.log_pad_connected))
+        tcpPadConnected = true
+        appendLog(getString(R.string.log_pad_tcp_connected))
         if (trusted) appendLog(getString(R.string.log_android_input_trusted))
     }
 
     override fun onClientDisconnected(trusted: Boolean) = runOnUiThread {
-        padClientConnected = false
-        appendLog(getString(R.string.log_pad_disconnected))
+        tcpPadConnected = false
+        appendLog(getString(R.string.log_pad_tcp_disconnected))
         if (trusted) disarmAndroidInput("pad tcp disconnected")
     }
 
@@ -1327,6 +1354,13 @@ class MainActivity : AppCompatActivity(), InputServer.Listener, FreerdpSession.L
         statusView.setTextColor(ContextCompat.getColor(this@MainActivity, R.color.error))
     }
 
+    /** Inscribed character carried in an event's `cp`, or null if absent/blank. */
+    private fun printedChar(cp: Int): String? {
+        if (cp < 32) return null
+        return runCatching { String(Character.toChars(cp)) }
+            .getOrNull()?.takeIf { it.isNotBlank() }
+    }
+
     private fun formatEvent(json: String): String {
         return try {
             val o = JSONObject(json)
@@ -1339,8 +1373,24 @@ class MainActivity : AppCompatActivity(), InputServer.Listener, FreerdpSession.L
                         if (o.optInt("a") == 1) append("Alt+")
                         if (o.optInt("w") == 1) append("Win+")
                     }
-                    "KEY ${mods}sc=0x%02X ${if (o.optBoolean("down")) "DOWN" else "UP"}"
-                        .format(o.optInt("sc"))
+                    val sc = o.optInt("sc")
+                    // Prefer the inscribed character carried in `cp` (it knows
+                    // the JIS/US layout and shift state); fall back to the
+                    // scancode name table for named keys without `cp`.
+                    val label = printedChar(o.optInt("cp"))
+                        ?: ScancodeNames.name(sc, o.optInt("e") == 1)
+                    "KEY $mods${label?.let { "$it " } ?: ""}sc=${"0x%02X".format(sc)} " +
+                        if (o.optBoolean("down")) "DOWN" else "UP"
+                }
+                "tapmod" -> {
+                    val sc = o.optInt("sc")
+                    val label = ScancodeNames.name(sc, o.optInt("e") == 1)
+                    "TAPMOD ${label?.let { "$it " } ?: ""}sc=${"0x%02X".format(sc)}"
+                }
+                "unicode" -> {
+                    val cp = o.optInt("cp")
+                    val ch = printedChar(cp)
+                    if (ch != null) "UNICODE '$ch' (U+${"%04X".format(cp)})" else "UNICODE cp=$cp"
                 }
                 "mouse" -> "MOUSE dx=${o.optInt("dx")} dy=${o.optInt("dy")}"
                 "tap" -> "TAP ${o.optString("btn")}"

@@ -36,8 +36,10 @@
     <string name="status_reconnecting">Reconnecting (attempt %1$d)…</string>
     <string name="log_clipboard_received">Clipboard text received from the remote session</string>
     <string name="status_server_waiting">Waiting on TCP 127.0.0.1:%1$d</string>
-    <string name="log_pad_connected">● WingPad connected</string>
-    <string name="log_pad_disconnected">○ WingPad disconnected</string>
+    <string name="log_pad_binder_connected">● WingPad connected (Binder)</string>
+    <string name="log_pad_binder_disconnected">○ WingPad disconnected (Binder)</string>
+    <string name="log_pad_tcp_connected">● WingPad connected (TCP)</string>
+    <string name="log_pad_tcp_disconnected">○ WingPad disconnected (TCP)</string>
     <string name="log_display_touch">Display touch %1$s</string>
     <string name="touch_on">ON</string>
     <string name="touch_off">OFF</string>

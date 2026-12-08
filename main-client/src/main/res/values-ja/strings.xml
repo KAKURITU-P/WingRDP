@@ -36,8 +36,10 @@
     <string name="status_reconnecting">再接続中（試行 %1$d）…</string>
     <string name="log_clipboard_received">リモートからクリップボードのテキストを受信しました</string>
     <string name="status_server_waiting">TCP 127.0.0.1:%1$d で待機中</string>
-    <string name="log_pad_connected">● WingPad 接続</string>
-    <string name="log_pad_disconnected">○ WingPad 切断</string>
+    <string name="log_pad_binder_connected">● WingPad 接続（Binder）</string>
+    <string name="log_pad_binder_disconnected">○ WingPad 切断（Binder）</string>
+    <string name="log_pad_tcp_connected">● WingPad 接続（TCP）</string>
+    <string name="log_pad_tcp_disconnected">○ WingPad 切断（TCP）</string>
     <string name="log_display_touch">Dispタッチ %1$s</string>
     <string name="touch_on">ON</string>
     <string name="touch_off">OFF</string>
