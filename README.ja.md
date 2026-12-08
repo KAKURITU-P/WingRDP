@@ -132,6 +132,17 @@ Display画面の **「詳細設定」→「アプリ情報」→「更新を確�
 - 独自のInputアプリを作る場合は、[入力プロトコル仕様とKotlinサンプル](docs/INPUT_PROTOCOL.ja.md)を参照してください。「詳細設定」で自作アプリを自動起動先に選ぶか、手動で起動して接続します。
 - 過去のバージョン別リリースノートは [docs/release-notes](docs/release-notes/README.md) にまとめています。
 
+## 姉妹プロジェクト
+
+WingRDPはこの系統の親プロジェクトです。Displayアプリと公式Inputアプリを一緒にリリースし、入力プロトコルを定義して、`config` でInputクライアントへ設定を通知します。
+
+子プロジェクト／姉妹プロジェクトであるカスタムInputには以下があります。
+
+- [WingRDPad VN](https://github.com/KAKURITU-P/WingRDPad-VN) — Vol.1。ビジュアルノベル専用のInputアプリ（TCPクライアント）
+- [WingRDPad FX](https://github.com/KAKURITU-P/WingRDPad-FX) — Vol.2 / FLX UI。自由に配置をカスタマイズできる汎用パッド（TCPクライアント）
+
+どちらのカスタムInputもTCP（`127.0.0.1:3390`、untrusted／RDP入力のみ）で接続し、WingRDP本体のリリースとは独立して開発・リリースされます。
+
 ## サードパーティライセンス
 
 Displayアプリの接続先フォームにある「サードパーティライセンス」から、同梱しているFreeRDPとOpenSSLのライセンス全文を確認できます。詳細と第三者ライセンス文書は [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) を参照してください。

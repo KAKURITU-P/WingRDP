@@ -128,6 +128,17 @@ Tap **Settings → App info → Check for updates** in the Display app. If a new
 - To build a custom Input app, see the [input protocol specification and Kotlin sample](docs/INPUT_PROTOCOL.md). Select it as the auto-launch app in Settings, or launch it manually; it connects to Display directly.
 - Archived per-version release notes are collected in [docs/release-notes](docs/release-notes/README.md).
 
+## Related projects
+
+WingRDP is the parent project in this family. It ships the Display app and the official Input app together, defines the input protocol, and pushes settings to Input clients via `config`.
+
+Its child/sister custom Input projects are:
+
+- [WingRDPad VN](https://github.com/KAKURITU-P/WingRDPad-VN) — Vol.1, a visual-novel-specialized Input app (TCP client).
+- [WingRDPad FX](https://github.com/KAKURITU-P/WingRDPad-FX) — Vol.2 / FLX UI, a freely arrangeable generic pad (TCP client).
+
+Both custom Inputs connect over TCP (`127.0.0.1:3390`, untrusted/RDP-only) and are developed and released independently of WingRDP releases.
+
 ## Third-party licenses
 
 Open the Display app's connection form and tap **Third-party licenses** to view the full license texts bundled for FreeRDP and OpenSSL. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for versions and license details.
