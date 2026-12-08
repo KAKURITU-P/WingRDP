@@ -1,5 +1,24 @@
 ﻿# リリースノート / Release notes
 
+## v1.3.5 — v1.2.0以降から上書き更新可 / In-place update from v1.2.0 or later（同じ正規鍵 / same release key）
+
+Display と Input の両方を同じバージョンで使ってください。Shizuku は Android 操作モードを使うときだけ必要です。
+Use both APKs from the same release. Shizuku is needed only for Android control mode.
+
+### 日本語
+
+- **スクロール慣性**: タッチパッドの2本指スクロール／右端スクロール帯を離したあと、慣性でスクロールが続くようにしました。「詳細設定」でオン／オフできます（既定はオフ）。
+- スクロール慣性の設定はバックアップにも保存され、Display から Input へ `config` で伝達されます。
+- **更新確認**: リポジトリ名変更後も更新を確認できるよう、リリースURLの検証方法を堅牢化しました。
+- バージョンは `versionCode 26` / `versionName 1.3.5` です。
+
+### English
+
+- **Scroll inertia**: Two-finger scrolling and the right-edge scroll strip now keep scrolling with inertia after you lift your fingers. You can toggle this in **Settings** (disabled by default).
+- The scroll inertia setting is included in backups and is sent to the Input app via the `config` event.
+- **Update check**: Release URL validation was hardened so update checks keep working after a repository rename.
+- Version: `versionCode 26` / `versionName 1.3.5`.
+
 ## v1.3.4 — v1.2.0以降から上書き更新可 / In-place update from v1.2.0 or later（同じ正規鍵 / same release key）
 
 Display と Input の両方を同じバージョンで使ってください。Shizuku は Android 操作モードを使うときだけ必要です。
