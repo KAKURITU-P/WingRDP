@@ -102,7 +102,7 @@
     <string name="settings_audio_off">オフ（帯域節約）</string>
     <string name="settings_audio_quality">リモート音声の品質</string>
     <string name="settings_audio_quality_standard">標準</string>
-    <string name="settings_audio_quality_low">低帯域（モノラル＋低レート）</string>
+    <string name="settings_audio_quality_low">低帯域</string>
     <string name="settings_follow_system">端末設定に従う</string>
     <string name="settings_language_ja">日本語</string>
     <string name="settings_language_en">英語</string>

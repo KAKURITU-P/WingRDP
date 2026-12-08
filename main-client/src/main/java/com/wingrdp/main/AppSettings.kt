@@ -165,7 +165,7 @@ object AppSettings {
     /**
      * Remote audio format profile, only used when audio playback is on:
      * 0=standard (server default format, high quality mode),
-     * 1=low bandwidth (mono 22050 Hz requested from the rdpsnd channel).
+     * 1=low bandwidth (medium quality mode requested from the rdpsnd channel).
      */
     fun audioQuality(context: Context): Int =
         prefs(context).getInt(KEY_AUDIO_QUALITY, AUDIO_QUALITY_STANDARD)
