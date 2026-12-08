@@ -1,5 +1,22 @@
 ﻿# リリースノート / Release notes
 
+## v1.3.7 — v1.2.0以降から上書き更新可 / In-place update from v1.2.0 or later（同じ正規鍵 / same release key）
+
+Display と Input の両方を同じバージョンで使ってください。Shizuku は Android 操作モードを使うときだけ必要です。
+Use both APKs from the same release. Shizuku is needed only for Android control mode.
+
+### 日本語
+
+- **プレリリース**: 本バージョンはプレリリースです。正式版として公開する前に実機での確認を進めています。
+- **リモート音声の低帯域モード**: 「詳細設定」にリモート音声の品質（標準／低帯域）を追加しました。低帯域を選ぶとモノラル・低レートの音声を要求し、音声の帯域を抑えられます。接続先が対応する形式を提示しない場合は無音になることがあるため、その場合は「標準」をお使いください。
+- バージョンは `versionCode 28` / `versionName 1.3.7` です。
+
+### English
+
+- **Pre-release**: This version is a pre-release. It is being checked on a real device before being published as a stable release.
+- **Low-bandwidth remote audio**: Added a remote audio quality setting (Standard / Low bandwidth) in Settings. Low bandwidth requests mono, lower-rate audio to reduce audio bandwidth. If the host does not offer a matching format, audio may stay silent; use Standard in that case.
+- Version: `versionCode 28` / `versionName 1.3.7`.
+
 ## v1.3.6 — v1.2.0以降から上書き更新可 / In-place update from v1.2.0 or later（同じ正規鍵 / same release key）
 
 Display と Input の両方を同じバージョンで使ってください。Shizuku は Android 操作モードを使うときだけ必要です。
