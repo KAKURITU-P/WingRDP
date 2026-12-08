@@ -24,6 +24,8 @@ object AppSettings {
     const val QUALITY_BALANCED = 1
     const val QUALITY_LOW_BANDWIDTH = 2
     const val QUALITY_CUSTOM = 3
+    const val AUDIO_QUALITY_STANDARD = 0
+    const val AUDIO_QUALITY_LOW_BANDWIDTH = 1
 
     // Custom quality bit flags (stored as one Int).
     const val CUSTOM_COMPRESSION = 1
@@ -60,6 +62,7 @@ object AppSettings {
     private const val KEY_CONNECTION_QUALITY = "connection_quality"
     private const val KEY_QUALITY_CUSTOM = "quality_custom"
     private const val KEY_AUDIO_PLAYBACK = "audio_playback"
+    private const val KEY_AUDIO_QUALITY = "audio_quality"
     private const val KEY_INPUT_PACKAGE = "input_package"
     private const val KEY_INPUT_ACTIVITY = "input_activity"
     private const val KEY_INPUT_APPS = "input_apps"
@@ -158,6 +161,23 @@ object AppSettings {
 
     fun setAudioPlayback(context: Context, value: Boolean) =
         prefs(context).edit().putBoolean(KEY_AUDIO_PLAYBACK, value).commit()
+
+    /**
+     * Remote audio format profile, only used when audio playback is on:
+     * 0=standard (server default format, high quality mode),
+     * 1=low bandwidth (mono 22050 Hz requested from the rdpsnd channel).
+     */
+    fun audioQuality(context: Context): Int =
+        prefs(context).getInt(KEY_AUDIO_QUALITY, AUDIO_QUALITY_STANDARD)
+            .coerceIn(AUDIO_QUALITY_STANDARD, AUDIO_QUALITY_LOW_BANDWIDTH)
+
+    fun setAudioQuality(context: Context, value: Int) =
+        prefs(context).edit()
+            .putInt(
+                KEY_AUDIO_QUALITY,
+                value.coerceIn(AUDIO_QUALITY_STANDARD, AUDIO_QUALITY_LOW_BANDWIDTH),
+            )
+            .commit()
 
     /** Empty means fall back to the bundled WingRDP Input app. */
     fun inputPackage(context: Context): String =

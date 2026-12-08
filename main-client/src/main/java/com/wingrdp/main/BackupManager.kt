@@ -45,6 +45,7 @@ object BackupManager {
             put("connectionQuality", AppSettings.connectionQuality(context))
             put("qualityCustom", AppSettings.qualityCustom(context))
             put("audioPlayback", AppSettings.audioPlayback(context))
+            put("audioQuality", AppSettings.audioQuality(context))
             put("inputPackage", AppSettings.inputPackage(context))
             put("inputActivity", AppSettings.inputActivity(context))
             put(
@@ -140,6 +141,10 @@ object BackupManager {
             AppSettings.setAudioPlayback(
                 context,
                 settings.optBoolean("audioPlayback", true),
+            )
+            AppSettings.setAudioQuality(
+                context,
+                settings.optInt("audioQuality", AppSettings.AUDIO_QUALITY_STANDARD),
             )
             AppSettings.setInputPackage(context, settings.optString("inputPackage", ""))
             AppSettings.setInputActivity(context, settings.optString("inputActivity", ""))

@@ -23,6 +23,7 @@ class FreerdpSession(
     val quality: Int,
     val qualityCustom: Int,
     val audioPlayback: Boolean,
+    val audioQuality: Int,
 ) {
     interface Listener {
         fun onConnected()
@@ -48,7 +49,7 @@ class FreerdpSession(
         private set
 
     fun connect() {
-        val rc = nativeConnect(surface, host, port, username, password, domain, width, height, dataDir, quality, qualityCustom, audioPlayback)
+        val rc = nativeConnect(surface, host, port, username, password, domain, width, height, dataDir, quality, qualityCustom, audioPlayback, audioQuality)
         if (rc != 0) {
             Log.e("WingRDP", "nativeConnect failed rc=$rc")
             onDisconnected("connect failed (rc=$rc)")
@@ -129,6 +130,7 @@ class FreerdpSession(
         quality: Int,
         qualityCustom: Int,
         audioPlayback: Boolean,
+        audioQuality: Int,
     ): Int
 
     private external fun nativeDisconnect()

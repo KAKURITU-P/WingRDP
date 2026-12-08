@@ -41,6 +41,7 @@ class SettingsActivity : AppCompatActivity() {
     private lateinit var qualityCustomButton: Button
     private var pendingCustomQuality = 0
     private lateinit var audioSpinner: Spinner
+    private lateinit var audioQualitySpinner: Spinner
     private lateinit var cursorSpeedSeekBar: SeekBar
     private lateinit var cursorSpeedLabel: TextView
     private lateinit var scrollSpeedSeekBar: SeekBar
@@ -222,6 +223,28 @@ class SettingsActivity : AppCompatActivity() {
             if (AppSettings.audioPlayback(this)) 0 else 1,
         )
         root.addView(field(getString(R.string.settings_audio_playback), audioSpinner))
+
+        audioQualitySpinner = spinner(
+            listOf(
+                getString(R.string.settings_audio_quality_standard),
+                getString(R.string.settings_audio_quality_low),
+            ),
+            AppSettings.audioQuality(this),
+        )
+        root.addView(field(getString(R.string.settings_audio_quality), audioQualitySpinner))
+        audioQualitySpinner.isEnabled = audioSpinner.selectedItemPosition == 0
+        audioSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(
+                parent: AdapterView<*>?,
+                view: View?,
+                position: Int,
+                id: Long,
+            ) {
+                audioQualitySpinner.isEnabled = position == 0
+            }
+
+            override fun onNothingSelected(parent: AdapterView<*>?) {}
+        }
 
         cursorSpeedLabel = TextView(this).apply {
             textSize = 14f
@@ -410,6 +433,10 @@ class SettingsActivity : AppCompatActivity() {
                 this@SettingsActivity,
                 audioSpinner.selectedItemPosition == 0,
             )
+            AppSettings.setAudioQuality(
+                this@SettingsActivity,
+                audioQualitySpinner.selectedItemPosition,
+            )
             val pos = inputAppSpinner.selectedItemPosition
             if (pos == 0) {
                 AppSettings.setInputPackage(this@SettingsActivity, "")
@@ -487,6 +514,8 @@ class SettingsActivity : AppCompatActivity() {
         pendingCustomQuality = AppSettings.qualityCustom(this)
         updateCustomQualityVisibility()
         audioSpinner.setSelection(if (AppSettings.audioPlayback(this)) 0 else 1)
+        audioQualitySpinner.setSelection(AppSettings.audioQuality(this))
+        audioQualitySpinner.isEnabled = audioSpinner.selectedItemPosition == 0
         cursorSpeedSeekBar.progress = ((AppSettings.cursorSpeed(this) - 0.5f) * 10f).toInt()
             .coerceIn(0, 25)
         cursorSpeedLabel.text = String.format("%.1f", AppSettings.cursorSpeed(this))
