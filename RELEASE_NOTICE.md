@@ -1,5 +1,24 @@
 ﻿# リリースノート / Release notes
 
+## v1.3.6 — v1.2.0以降から上書き更新可 / In-place update from v1.2.0 or later（同じ正規鍵 / same release key）
+
+Display と Input の両方を同じバージョンで使ってください。Shizuku は Android 操作モードを使うときだけ必要です。
+Use both APKs from the same release. Shizuku is needed only for Android control mode.
+
+### 日本語
+
+- **ログの接続元表示**: 隠しログで、正規 Input（Binder）とカスタム Input（TCP）の接続・切断を区別して表示するようにしました。片方が切断されても、もう一方の接続状態は消えません。
+- **ログの自動スクロール**: ログが末尾に追従するようになりました。過去のログを読むために上にスクロールしている間は引き戻されず、ログを開いたときは末尾を表示します。
+- **キー名表示**: キー入力イベントのログで、スキャンコードに対応するキー名を表示するようにしました（例: `KEY A sc=0x1E DOWN`）。修飾キーの単発入力や Unicode 入力も読みやすく表示します。
+- バージョンは `versionCode 27` / `versionName 1.3.6` です。
+
+### English
+
+- **Input source in the log**: The hidden log now distinguishes connections and disconnections of the official Input (Binder) and custom Input (TCP). Disconnecting one no longer hides the other.
+- **Log auto-scroll**: The log now follows the tail. It does not yank you back while you scroll up to read older lines, and opening the log shows the tail.
+- **Key names in the log**: Key events now show the key name for the scancode (e.g. `KEY A sc=0x1E DOWN`). Modifier taps and Unicode input are also shown in a readable form.
+- Version: `versionCode 27` / `versionName 1.3.6`.
+
 ## v1.3.5 — v1.2.0以降から上書き更新可 / In-place update from v1.2.0 or later（同じ正規鍵 / same release key）
 
 Display と Input の両方を同じバージョンで使ってください。Shizuku は Android 操作モードを使うときだけ必要です。
