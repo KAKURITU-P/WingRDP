@@ -18,8 +18,6 @@ object AppInfoDialogs {
 
     private const val LATEST_RELEASE_API =
         "https://api.github.com/repos/KAKURITU-P/WingRDP/releases/latest"
-    private const val RELEASE_PAGE_PREFIX =
-        "https://github.com/KAKURITU-P/WingRDP/releases/"
     private const val UPDATE_TIMEOUT_MS = 7000
     private val VERSION_PATTERN = Regex("^\\d+(\\.\\d+)*$")
 
@@ -101,14 +99,25 @@ object AppInfoDialogs {
                 throw IOException("GitHub returned HTTP ${connection.responseCode}")
 
             val release = connection.inputStream.bufferedReader().use { JSONObject(it.readText()) }
-            val tag = release.getString("tag_name").removePrefix("v")
+            val rawTag = release.getString("tag_name")
+            val tag = rawTag.removePrefix("v")
             if (!VERSION_PATTERN.matches(tag)) throw IOException("Invalid release version")
             val url = release.getString("html_url")
-            if (!url.startsWith(RELEASE_PAGE_PREFIX)) throw IOException("Invalid release URL")
+            if (!isReleaseTagUrl(url, rawTag)) throw IOException("Invalid release URL")
             return tag to url
         } finally {
             connection.disconnect()
         }
+    }
+
+    /**
+     * Accepts the canonical release URL returned by the GitHub API.
+     * Checking the tag suffix (instead of a fixed owner/repo prefix) keeps
+     * the update check working if the repository is renamed or transferred.
+     */
+    private fun isReleaseTagUrl(url: String, rawTag: String): Boolean {
+        if (!url.startsWith("https://github.com/")) return false
+        return url.endsWith("/releases/tag/$rawTag")
     }
 
     private fun isNewerVersion(latest: String, current: String): Boolean {
