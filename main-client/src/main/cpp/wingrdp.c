@@ -1,5 +1,5 @@
 /*
- * WingRDP native 層: FreeRDP 2.x を JNI 経由で薄くラップする。
+ * WingRDP native 層: FreeRDP 3.x を JNI 経由で薄くラップする。
  *
  * - nativeConnect: 別スレッドで freerdp_connect + イベントループを回す
  * - 入力はリングバッファのキューに積み、イベントループの各 tick で注入する
@@ -11,6 +11,7 @@
 #include <android/native_window_jni.h>
 
 #include <freerdp/freerdp.h>
+#include <freerdp/client.h>
 #include <freerdp/gdi/gdi.h>
 #include <freerdp/input.h>
 #include <freerdp/settings.h>
@@ -24,7 +25,6 @@
 #include <freerdp/client/channels.h>
 #include <freerdp/client/cliprdr.h>
 #include <freerdp/pointer.h>
-#include <freerdp/cache/cache.h>
 #include <freerdp/codec/color.h>
 #include <winpr/crt.h>
 #include <winpr/wlog.h>
@@ -83,6 +83,7 @@ typedef struct {
     int qualityCustom;
     BOOL audioPlayback;
     int audioQuality; /* 0=standard, 1=low bandwidth (rdpsnd quality:medium) */
+    BOOL rdpUdp; /* RDP-UDP reliable multitransport; TCP fallback remains active. */
     volatile int running;
     volatile int alive;
     pthread_mutex_t qlock;
@@ -171,11 +172,11 @@ static void wing_init_wlog(void)
     wLogAppender* appender = WLog_GetLogAppender(root);
     if (!appender)
         return;
-    wLogCallbacks* cb = (wLogCallbacks*)calloc(1, sizeof(wLogCallbacks));
-    if (!cb)
-        return;
-    cb->message = wing_wlog_msg;
-    WLog_ConfigureAppender(appender, "callbacks", (void*)cb);
+    /* WLog_CallbackAppender_Set copies this struct by value. */
+    wLogCallbacks cb;
+    ZeroMemory(&cb, sizeof(cb));
+    cb.message = wing_wlog_msg;
+    WLog_ConfigureAppender(appender, "callbacks", (void*)&cb);
     WLog_SetStringLogLevel(root, "DEBUG");
     WLog_WARN(TAG, "WLog callback appender initialized");
 }
@@ -223,7 +224,7 @@ static void wing_pointer_free(rdpContext* context, rdpPointer* pointer)
 }
 
 /* Called both after a new pointer is cached and when a cached pointer is activated. */
-static BOOL wing_pointer_set(rdpContext* context, const rdpPointer* pointer)
+static BOOL wing_pointer_set(rdpContext* context, rdpPointer* pointer)
 {
     WingContext* c = (WingContext*)context;
     if (!c || !pointer)
@@ -368,8 +369,8 @@ static UINT wing_cliprdr_send_client_format_list(CliprdrClientContext* cliprdr)
     ZeroMemory(&formatList, sizeof(formatList));
     format.formatId = CF_UNICODETEXT;
     format.formatName = NULL;
-    formatList.msgType = CB_FORMAT_LIST;
-    formatList.msgFlags = CB_RESPONSE_OK;
+    formatList.common.msgType = CB_FORMAT_LIST;
+    formatList.common.msgFlags = 0;
     formatList.numFormats = 1;
     formatList.formats = &format;
     return cliprdr->ClientFormatList(cliprdr, &formatList);
@@ -382,8 +383,8 @@ static UINT wing_cliprdr_send_client_format_data_request(CliprdrClientContext* c
         return ERROR_INVALID_PARAMETER;
     CLIPRDR_FORMAT_DATA_REQUEST request;
     ZeroMemory(&request, sizeof(request));
-    request.msgType = CB_FORMAT_DATA_REQUEST;
-    request.msgFlags = 0;
+    request.common.msgType = CB_FORMAT_DATA_REQUEST;
+    request.common.msgFlags = 0;
     request.requestedFormatId = formatId;
     c->requestedFormatId = formatId;
     return cliprdr->ClientFormatDataRequest(cliprdr, &request);
@@ -496,9 +497,9 @@ static UINT wing_cliprdr_server_format_data_request(
 
     CLIPRDR_FORMAT_DATA_RESPONSE response;
     ZeroMemory(&response, sizeof(response));
-    response.msgType = CB_FORMAT_DATA_RESPONSE;
-    response.msgFlags = CB_RESPONSE_FAIL;
-    response.dataLen = 0;
+    response.common.msgType = CB_FORMAT_DATA_RESPONSE;
+    response.common.msgFlags = CB_RESPONSE_FAIL;
+    response.common.dataLen = 0;
     response.requestedFormatData = NULL;
 
     BYTE* data = NULL;
@@ -508,23 +509,17 @@ static UINT wing_cliprdr_server_format_data_request(
             data = (BYTE*)calloc(localLength + 1, sizeof(WCHAR));
             if (data) {
                 memcpy(data, local, localLength * sizeof(WCHAR));
-                response.msgFlags = CB_RESPONSE_OK;
-                response.dataLen = (UINT32)((localLength + 1) * sizeof(WCHAR));
+                response.common.msgFlags = CB_RESPONSE_OK;
+                response.common.dataLen = (UINT32)((localLength + 1) * sizeof(WCHAR));
                 response.requestedFormatData = data;
             }
         } else if (formatId == CF_TEXT) {
-            const int utf8Length = WideCharToMultiByte(CP_UTF8, 0, local,
-                                                       (int)localLength, NULL, 0,
-                                                       NULL, NULL);
-            if (utf8Length >= 0) {
-                data = (BYTE*)calloc((size_t)utf8Length + 1, 1);
-                if (data) {
-                    WideCharToMultiByte(CP_UTF8, 0, local, (int)localLength,
-                                        (LPSTR)data, utf8Length, NULL, NULL);
-                    response.msgFlags = CB_RESPONSE_OK;
-                    response.dataLen = (UINT32)((size_t)utf8Length + 1);
-                    response.requestedFormatData = data;
-                }
+            size_t utf8Length = 0;
+            data = (BYTE*)ConvertWCharNToUtf8Alloc(local, localLength, &utf8Length);
+            if (data) {
+                response.common.msgFlags = CB_RESPONSE_OK;
+                response.common.dataLen = (UINT32)(utf8Length + 1);
+                response.requestedFormatData = data;
             }
         }
         free(local);
@@ -541,10 +536,10 @@ static UINT wing_cliprdr_server_format_data_response(
     WingContext* c = cliprdr ? (WingContext*)cliprdr->custom : NULL;
     if (!c || !formatDataResponse)
         return ERROR_INVALID_PARAMETER;
-    if (!(formatDataResponse->msgFlags & CB_RESPONSE_OK))
+    if (!(formatDataResponse->common.msgFlags & CB_RESPONSE_OK))
         return CHANNEL_RC_OK;
     const BYTE* data = formatDataResponse->requestedFormatData;
-    const UINT32 dataLen = formatDataResponse->dataLen;
+    const UINT32 dataLen = formatDataResponse->common.dataLen;
     if (!data || dataLen == 0)
         return CHANNEL_RC_OK;
 
@@ -558,16 +553,11 @@ static UINT wing_cliprdr_server_format_data_response(
         size_t length = dataLen;
         while (length > 0 && data[length - 1] == 0)
             length--;
-        const int wideLength = MultiByteToWideChar(CP_UTF8, 0, (const char*)data,
-                                                   (int)length, NULL, 0);
-        if (wideLength > 0) {
-            WCHAR* wide = (WCHAR*)calloc((size_t)wideLength + 1, sizeof(WCHAR));
-            if (wide) {
-                MultiByteToWideChar(CP_UTF8, 0, (const char*)data, (int)length,
-                                    wide, wideLength);
-                notify_remote_clipboard(c, wide, (size_t)wideLength);
-                free(wide);
-            }
+        size_t wideLength = 0;
+        WCHAR* wide = ConvertUtf8NToWCharAlloc((const char*)data, length, &wideLength);
+        if (wide) {
+            notify_remote_clipboard(c, wide, wideLength);
+            free(wide);
         }
     }
     return CHANNEL_RC_OK;
@@ -641,8 +631,8 @@ static void wing_process_clipboard(WingContext* c)
         wing_cliprdr_send_client_format_list(c->cliprdr);
 }
 
-static void wing_channel_connected(void* context, ChannelConnectedEventArgs* e);
-static void wing_channel_disconnected(void* context, ChannelDisconnectedEventArgs* e);
+static void wing_channel_connected(void* context, const ChannelConnectedEventArgs* e);
+static void wing_channel_disconnected(void* context, const ChannelDisconnectedEventArgs* e);
 
 static BOOL wing_pre_connect(freerdp* instance)
 {
@@ -664,6 +654,14 @@ static BOOL wing_pre_connect(freerdp* instance)
     WingContext* c = (WingContext*)instance->context;
     /* Enable server audio playback and the RDP Graphics Pipeline. */
     freerdp_settings_set_bool(s, FreeRDP_AudioPlayback, c->audioPlayback ? TRUE : FALSE);
+    /* RDP-UDP (FreeRDP multitransport): reliable UDP + Soft-Sync, TCP fallback remains.
+     * Matches FreeRDP3 /multitransport:udp when enabled; fully disabled otherwise. */
+    const BOOL rdpUdp = c->rdpUdp ? TRUE : FALSE;
+    freerdp_settings_set_bool(s, FreeRDP_SupportMultitransport, rdpUdp);
+    freerdp_settings_set_bool(s, FreeRDP_SupportMultitransportUdp, rdpUdp);
+    freerdp_settings_set_uint32(
+        s, FreeRDP_MultitransportFlags,
+        rdpUdp ? (TRANSPORT_TYPE_UDP_FECR | SOFTSYNC_TCP_TO_UDP) : 0);
     freerdp_settings_set_bool(s, FreeRDP_SupportGraphicsPipeline, TRUE);
     freerdp_settings_set_bool(s, FreeRDP_GfxH264, TRUE);
     freerdp_settings_set_bool(s, FreeRDP_GfxAVC444, FALSE);
@@ -730,22 +728,20 @@ static BOOL wing_pre_connect(freerdp* instance)
         freerdp_settings_set_bool(s, FreeRDP_CompressionEnabled, TRUE);
     }
 
-    /* Low-bandwidth audio: register rdpsnd with the medium quality mode
-     * before load_addins. The channel registration helpers ignore duplicates
-     * by name, so these args win over the default {"rdpsnd"} that load_addins
-     * would add. No format fields are pinned: pinning channel/rate (exact
-     * matches against the server's offered formats) left hosts that offer
-     * no matching format silent, because the reported client format list
-     * ended up empty and the server never started streaming. The medium
-     * quality mode is only a hint for the server's own format selection. */
-    if (c->audioPlayback && c->audioQuality == 1) {
-        char* rdpsndArgs[] = { "rdpsnd", "quality:medium" };
-        const size_t rdpsndArgc = sizeof(rdpsndArgs) / sizeof(rdpsndArgs[0]);
+    /* FreeRDP3 ships an OpenSL ES backend. v1.3.8 uses this backend with
+     * FreeRDP2; pin it explicitly instead of letting FreeRDP3 prefer AAudio.
+     * Register rdpsnd ourselves so load_addins does not add another rdpsnd
+     * registration. Low-bandwidth audio adds only a medium quality-mode hint;
+     * no audio format fields are pinned, which would disable playback on hosts
+     * that do not offer a matching format. */
+    if (c->audioPlayback) {
+        const char* const rdpsndArgs[] = { "rdpsnd", "sys:opensles", "quality:medium" };
+        const size_t rdpsndArgc = (c->audioQuality == 1) ? 3 : 2;
         if (!freerdp_client_add_static_channel(s, rdpsndArgc, rdpsndArgs) ||
             !freerdp_client_add_dynamic_channel(s, rdpsndArgc, rdpsndArgs))
-            LOGE("failed to register low-bandwidth rdpsnd options");
+            LOGE("failed to register rdpsnd OpenSL ES options");
         else
-            LOGI("rdpsnd low-bandwidth audio requested (quality:medium)");
+            LOGI("rdpsnd OpenSL ES requested%s", (c->audioQuality == 1) ? " (quality:medium)" : "");
     }
 
     if (freerdp_client_load_addins(instance->context->channels, s) != TRUE) {
@@ -755,7 +751,7 @@ static BOOL wing_pre_connect(freerdp* instance)
     return TRUE;
 }
 
-static void wing_channel_connected(void* context, ChannelConnectedEventArgs* e)
+static void wing_channel_connected(void* context, const ChannelConnectedEventArgs* e)
 {
     WingContext* c = (WingContext*)context;
     if (!c || !e)
@@ -775,7 +771,7 @@ static void wing_channel_connected(void* context, ChannelConnectedEventArgs* e)
     }
 }
 
-static void wing_channel_disconnected(void* context, ChannelDisconnectedEventArgs* e)
+static void wing_channel_disconnected(void* context, const ChannelDisconnectedEventArgs* e)
 {
     WingContext* c = (WingContext*)context;
     if (!c || !e)
@@ -836,10 +832,11 @@ static BOOL wing_end_paint(rdpContext* context)
     if (ANativeWindow_lock(c->window, &buf, NULL) != 0)
         return TRUE;
 
+    const UINT32 srcStride = g->stride ? g->stride : width * 4u;
     BYTE* dst = (BYTE*)buf.bits;
     const UINT32 dstStride = (UINT32)buf.stride * 4;
     for (UINT32 y = 0; y < height; y++) {
-        memcpy(dst + (size_t)y * dstStride, src + (size_t)y * width * 4,
+        memcpy(dst + (size_t)y * dstStride, src + (size_t)y * srcStride,
                (size_t)width * 4);
     }
     ANativeWindow_unlockAndPost(c->window);
@@ -852,12 +849,12 @@ static BOOL wing_post_connect(freerdp* instance)
     if (!gdi_init(instance, PIXEL_FORMAT_RGBX32))
         return FALSE;
 
-    instance->update->BeginPaint = wing_begin_paint;
-    instance->update->EndPaint = wing_end_paint;
+    instance->context->update->BeginPaint = wing_begin_paint;
+    instance->context->update->EndPaint = wing_end_paint;
 
     /* Register after context_new has created graphics; keep FreeRDP's built-in
      * PointerCached handler so it resolves the requested cache index then calls Set. */
-    if (!instance->context->graphics || !instance->update->pointer) {
+    if (!instance->context->graphics || !instance->context->update->pointer) {
         LOGE("post_connect: pointer graphics/update is unavailable");
         return FALSE;
     }
@@ -875,8 +872,7 @@ static BOOL wing_post_connect(freerdp* instance)
     }
 
     rdpSettings* s = instance->context->settings;
-    LOGI("post_connect pointer settings: color=%d large=%u cache=%u",
-         freerdp_settings_get_bool(s, FreeRDP_ColorPointerFlag),
+    LOGI("post_connect pointer settings: color=1 large=%u cache=%u",
          freerdp_settings_get_uint32(s, FreeRDP_LargePointerFlag),
          freerdp_settings_get_uint32(s, FreeRDP_PointerCacheSize));
     LOGI("post_connect: desktop %ux%u",
@@ -914,7 +910,7 @@ static UINT16 wheel_event_flags(UINT16 axis_flag, int delta)
 static void drain_queue(WingContext* c)
 {
     freerdp* instance = c->ctx.instance;
-    rdpInput* input = instance->input;
+    rdpInput* input = instance->context->input;
     for (;;) {
         pthread_mutex_lock(&c->qlock);
         if (c->qcount == 0) {
@@ -1040,6 +1036,20 @@ static void* session_thread(void* arg)
     return NULL;
 }
 
+/* FreeRDP3 expects the client to provide a DesktopResize callback; without it
+ * gdi_ResetGraphics asserts when RDPGFX sends a Reset Graphics PDU. */
+static BOOL wing_desktop_resize(rdpContext* context)
+{
+    if (!context || !context->settings || !context->gdi)
+        return FALSE;
+    const UINT32 width = freerdp_settings_get_uint32(context->settings, FreeRDP_DesktopWidth);
+    const UINT32 height = freerdp_settings_get_uint32(context->settings, FreeRDP_DesktopHeight);
+    if (!gdi_resize(context->gdi, width, height))
+        return FALSE;
+    LOGI("desktop resized: %ux%u", width, height);
+    return TRUE;
+}
+
 /* ---- JNI ---- */
 
 JNIEXPORT jint JNICALL
@@ -1048,7 +1058,8 @@ Java_com_wingrdp_main_FreerdpSession_nativeConnect(JNIEnv* env, jobject thiz, jo
                                                    jstring password, jstring domain,
                                                    jint width, jint height, jstring dataDir,
                                                    jint quality, jint qualityCustom,
-                                                   jboolean audioPlayback, jint audioQuality)
+                                                   jboolean audioPlayback, jint audioQuality,
+                                                   jboolean rdpUdpEnabled)
 {
     /* FreeRDP の settings_new は HOME / XDG_* 環境変数を要求する。
      * Android アプリプロセスにはこれらが無いため、アプリの filesDir を設定する。 */
@@ -1108,21 +1119,24 @@ Java_com_wingrdp_main_FreerdpSession_nativeConnect(JNIEnv* env, jobject thiz, jo
         return -1;
     }
 
+    /* FreeRDP3 rebuilds the channel manager after PreConnect and invokes
+     * instance->LoadChannels. freerdp_context_new (core) leaves it unset, so all
+     * channels registered in PreConnect would be discarded. */
+    instance->LoadChannels = freerdp_client_load_channels;
+    instance->context->update->DesktopResize = wing_desktop_resize;
+
     /* Configure pointer capabilities after context_new. PointerCacheSize defaults are
      * read when pointer_cache_new runs during context_new, so leave it unchanged. */
     rdpSettings* pointerSettings = instance->context->settings;
     if (!pointerSettings ||
-        !freerdp_settings_set_bool(pointerSettings, FreeRDP_ColorPointerFlag, TRUE) ||
         !freerdp_settings_set_uint32(pointerSettings, FreeRDP_LargePointerFlag, 1)) {
         LOGE("nativeConnect: failed to configure pointer capabilities");
         freerdp_context_free(instance);
         freerdp_free(instance);
         return -1;
     }
-    rdpPointerCache* pointerCache = instance->context->cache
-        ? instance->context->cache->pointer : NULL;
     LOGI("pointer capabilities requested: color=1 large=1 cache=%u",
-         pointerCache ? pointerCache->cacheSize : 0);
+         freerdp_settings_get_uint32(pointerSettings, FreeRDP_PointerCacheSize));
 
     if (freerdp_register_addin_provider(freerdp_channels_load_static_addin_entry, 0) !=
         CHANNEL_RC_OK) {
@@ -1186,6 +1200,7 @@ Java_com_wingrdp_main_FreerdpSession_nativeConnect(JNIEnv* env, jobject thiz, jo
     c->qualityCustom = (int)qualityCustom;
     c->audioPlayback = audioPlayback ? TRUE : FALSE;
     c->audioQuality = (int)audioQuality;
+    c->rdpUdp = rdpUdpEnabled ? TRUE : FALSE;
 
     rdpSettings* s = instance->context->settings;
     {

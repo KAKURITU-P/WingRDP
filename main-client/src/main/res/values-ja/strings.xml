@@ -77,6 +77,8 @@
     <string name="settings_keep_screen_on">RDP 接続中は画面を消灯しない</string>
     <string name="settings_keep_screen_on_hint">RDP セッション接続中に画面がスリープしないようにします。</string>
     <string name="settings_connection_quality">接続品質</string>
+    <string name="settings_rdp_udp">RDP-UDP 通信</string>
+    <string name="settings_rdp_udp_hint">接続先が提示した場合に reliable UDP multitransport を使います。失敗時は TCP へフォールバックします。UDP の到達性が必要です。</string>
     <string name="settings_quality_auto">自動（高画質）</string>
     <string name="settings_quality_balanced">バランス（H.264）</string>
     <string name="settings_quality_low">低帯域（RemoteFX）</string>

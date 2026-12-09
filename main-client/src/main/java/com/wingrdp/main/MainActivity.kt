@@ -877,6 +877,7 @@ class MainActivity : AppCompatActivity(), InputServer.Listener, FreerdpSession.L
             AppSettings.qualityCustom(this),
             AppSettings.audioPlayback(this),
             AppSettings.audioQuality(this),
+            AppSettings.rdpUdpEnabled(this),
         )
         s.listener = this
         s.cursorListener = cursorOverlay

@@ -49,6 +49,7 @@ class SettingsActivity : AppCompatActivity() {
     private lateinit var naturalScrollSwitch: SwitchCompat
     private lateinit var scrollInertiaSwitch: SwitchCompat
     private lateinit var keepScreenOnSwitch: SwitchCompat
+    private lateinit var rdpUdpSwitch: SwitchCompat
     private lateinit var inputAppSpinner: Spinner
     private lateinit var apps: List<AppSettings.InputApp>
     private val addedApps = mutableListOf<AppSettings.InputApp>()
@@ -214,6 +215,18 @@ class SettingsActivity : AppCompatActivity() {
             override fun onNothingSelected(parent: AdapterView<*>?) {}
         }
         updateCustomQualityVisibility()
+
+        rdpUdpSwitch = SwitchCompat(this).apply {
+            text = getString(R.string.settings_rdp_udp)
+            isChecked = AppSettings.rdpUdpEnabled(this@SettingsActivity)
+        }
+        root.addView(rdpUdpSwitch)
+        root.addView(TextView(this).apply {
+            text = getString(R.string.settings_rdp_udp_hint)
+            textSize = 13f
+            setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.text_hint))
+            setPadding(dp(4), dp(4), dp(4), dp(12))
+        })
 
         audioSpinner = spinner(
             listOf(
@@ -421,6 +434,7 @@ class SettingsActivity : AppCompatActivity() {
                 this@SettingsActivity,
                 keepScreenOnSwitch.isChecked,
             )
+            AppSettings.setRdpUdpEnabled(this@SettingsActivity, rdpUdpSwitch.isChecked)
             AppSettings.setConnectionQuality(
                 this@SettingsActivity,
                 qualitySpinner.selectedItemPosition,
@@ -525,6 +539,7 @@ class SettingsActivity : AppCompatActivity() {
         naturalScrollSwitch.isChecked = AppSettings.naturalScroll(this)
         scrollInertiaSwitch.isChecked = AppSettings.scrollInertia(this)
         keepScreenOnSwitch.isChecked = AppSettings.keepScreenOn(this)
+        rdpUdpSwitch.isChecked = AppSettings.rdpUdpEnabled(this)
         addedApps.clear()
         addedApps.addAll(AppSettings.inputApps(this))
         refreshInputApps(AppSettings.inputPackage(this))

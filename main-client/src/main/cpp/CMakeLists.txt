@@ -8,27 +8,27 @@ add_library(wingrdp SHARED wingrdp.c)
 
 target_include_directories(wingrdp PRIVATE
     ${FREERDP_INSTALL_ROOT}/include
-    ${FREERDP_INSTALL_ROOT}/include/freerdp2
-    ${FREERDP_INSTALL_ROOT}/include/winpr2
+    ${FREERDP_INSTALL_ROOT}/include/freerdp3
+    ${FREERDP_INSTALL_ROOT}/include/winpr3
 )
 
 # 事前ビルドされた FreeRDP / WinPR をインポート
-add_library(freerdp2 SHARED IMPORTED)
-set_target_properties(freerdp2 PROPERTIES
-    IMPORTED_LOCATION ${FREERDP_INSTALL_ROOT}/lib/libfreerdp2.so)
+add_library(freerdp3 SHARED IMPORTED)
+set_target_properties(freerdp3 PROPERTIES
+    IMPORTED_LOCATION ${FREERDP_INSTALL_ROOT}/lib/libfreerdp3.so)
 
-add_library(winpr2 SHARED IMPORTED)
-set_target_properties(winpr2 PROPERTIES
-    IMPORTED_LOCATION ${FREERDP_INSTALL_ROOT}/lib/libwinpr2.so)
+add_library(winpr3 SHARED IMPORTED)
+set_target_properties(winpr3 PROPERTIES
+    IMPORTED_LOCATION ${FREERDP_INSTALL_ROOT}/lib/libwinpr3.so)
 
-add_library(freerdp-client2 SHARED IMPORTED)
-set_target_properties(freerdp-client2 PROPERTIES
-    IMPORTED_LOCATION ${FREERDP_INSTALL_ROOT}/lib/libfreerdp-client2.so)
+add_library(freerdp-client3 SHARED IMPORTED)
+set_target_properties(freerdp-client3 PROPERTIES
+    IMPORTED_LOCATION ${FREERDP_INSTALL_ROOT}/lib/libfreerdp-client3.so)
 
 target_link_libraries(wingrdp
-    freerdp2
-    freerdp-client2
-    winpr2
+    freerdp3
+    freerdp-client3
+    winpr3
     android
     log
 )

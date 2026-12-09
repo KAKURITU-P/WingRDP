@@ -1,5 +1,135 @@
 ﻿# リリースノート / Release notes
 
+## v1.4.1 — v1.2.0以降から上書き更新可 / In-place update from v1.2.0 or later（同じ正規鍵 / same release key）
+
+Display と Input の両方を同じバージョンで使ってください。Shizuku は Android 操作モードを使うときだけ必要です。
+Use both APKs from the same release. Shizuku is needed only for Android control mode.
+
+### 日本語
+
+- **RDP-UDPトグル**: 詳細設定に `RDP-UDP 通信` を追加。**既定OFF**。ONでFreeRDP3の reliable UDP multitransport（`TRANSPORT_TYPE_UDP_FECR` + `SOFTSYNC_TCP_TO_UDP`、`/multitransport:udp` 相当）を要求します。TCPフォールバックは維持。OFF時はmultitransportを明示無効化します。lossy UDP / `TRANSPORT_TYPE_UDP_PREFERRED` は使いません。
+- **FreeRDP3 UDP対応**: FreeRDP 3.34.2 を `WITH_RDPEUDP=ON` で再ビルドし、同梱 `libfreerdp3` / `libfreerdp-client3` / `libwinpr3` を更新。音声出力は引き続き OpenSL ES `sys:opensles`、`WITH_AAUDIO=OFF`。FreeRDP3ではUDP multitransportを **experimental** と表示しています。
+- **条件**: 接続先が reliable UDP (UDPFECR) を提示し、UDP到達性があり、direct TLS（gateway/proxy無し）である必要があります。利用できない場合はTCPのままです。UDP優先ではなく、UDP経路が使える場合に限り追加transportとして動作します。
+- **バックアップ**: backup JSONに optional `rdpUdpEnabled` を追加。従来backupは読み込み可能で、未指定時はOFF。既存の `audioPlayback` / `audioQuality` / `connectionQuality` / `qualityCustom` 等は維持。JNI内部引数はRDP-UDP用に1項目追加。Input protocolは変更しません。
+- **実機検証**: ONで `RDP-UDP connected` / `setting up a reliable UDP tunnel` / `UDP multitransport tunnel ready` / `protocol version 0x0101` / `MTU 1232` を確認。OFFではmultitransport系ログが出ずTCP経路。音声・GFX・`desktop resized`・clipboard活動・no crash・no invalid flagsを確認済みです。全回帰は引き続き実施してください。
+- バージョンは `versionCode 35` / `versionName 1.4.1` です。
+
+### English
+
+- **RDP-UDP toggle**: Added `RDP-UDP transport` in Settings, **off by default**. When enabled it requests FreeRDP3 reliable UDP multitransport (`TRANSPORT_TYPE_UDP_FECR` + `SOFTSYNC_TCP_TO_UDP`, matching `/multitransport:udp`). TCP fallback remains. When disabled it explicitly disables multitransport. Lossy UDP and `TRANSPORT_TYPE_UDP_PREFERRED` are not requested.
+- **FreeRDP3 UDP support**: Rebuilt FreeRDP 3.34.2 with `WITH_RDPEUDP=ON`, refreshing bundled `libfreerdp3`, `libfreerdp-client3` and `libwinpr3`. Audio output remains OpenSL ES `sys:opensles`; `WITH_AAUDIO=OFF`. FreeRDP3 marks UDP multitransport **experimental**.
+- **Requirements**: Server reliable UDP (UDPFECR) offer, UDP reachability, direct TLS (no gateway/proxy); otherwise FreeRDP stays on TCP. This adds a UDP transport when available, not UDP-preferred static-channel tunneling.
+- **Backup**: Optional `rdpUdpEnabled` was added to backup JSON. Older backups remain readable and default it to off. Existing `audioPlayback`, `audioQuality`, `connectionQuality`, `qualityCustom`, etc. remain. One JNI-internal argument was added for RDP-UDP; input protocol is unchanged.
+- **Real-device verification**: With the toggle on, `RDP-UDP connected`, `setting up a reliable UDP tunnel`, `UDP multitransport tunnel ready`, `protocol version 0x0101`, `MTU 1232`. With it off, no multitransport logs; TCP path. Audio, GFX, `desktop resized`, clipboard activity, no crash, no invalid flags verified. Full regression testing still recommended.
+- Version: `versionCode 35` / `versionName 1.4.1`.
+
+## v1.4.0 — v1.2.0以降から上書き更新可 / In-place update from v1.2.0 or later（同じ正規鍵 / same release key）
+
+Display と Input の両方を同じバージョンで使ってください。Shizuku は Android 操作モードを使うときだけ必要です。
+Use both APKs from the same release. Shizuku is needed only for Android control mode.
+
+### 日本語
+
+- **正式リリース**: v1.3.8からのFreeRDP3移行を、音声再生・GFX描画を実機で確認した `v1.4.0` として正式公開します。新機能（RDP-UDP等）は含みません。
+- **FreeRDP 3.34.2移行**: FreeRDP 2.11.2からFreeRDP 3.34.2へ更新し、FreeRDP3系のセキュリティ・不具合修正を取り込みました。3.33.1より前のFreeRDPに報告された脆弱性への対応を含みます。
+- **ネイティブ構成**: Android NDKを26.3.11579264から29.0.14206865へ更新。FreeRDP2用 `libfreerdp2` / `libfreerdp-client2` / `libwinpr2` をFreeRDP3用 `libfreerdp3` / `libfreerdp-client3` / `libwinpr3` に置き換えました。
+- **OpenSL ES音声出力**: リモート音声出力はFreeRDP 3.34.2のOpenSL ES backend（`sys:opensles`）を明示選択します。FreeRDP3のAAudio backendは無効化しています。既存の音声ON/OFF・低帯域（`quality:medium`）設定は維持し、音声形式を絞り込んで無音になる問題を避けます。
+- **FreeRDP3初期化**: FreeRDP3が `PreConnect` 後にchannelを作り直すため `LoadChannels = freerdp_client_load_channels` を設定。`DesktopResize` で `gdi_resize()` を呼び、rdpsnd / cliprdr / RDPGFX、RDPGFX Reset Graphics PDUを安全に処理します。
+- **GFX / 描画**: RDPGFX、MediaCodecによるH.264（接続先が対応・送信する場合）、RemoteFX、Software GDI描画を維持。`DesktopResize`、描画stride、画面リサイズ周りのFreeRDP3移行を修正しました。
+- **クリップボード・入力・互換性**: テキストのみのclipboardを維持。CLIPRDRのformat-list flagを修正。WingRDPのJNI、Inputプロトコル、設定バックアップ（backup JSON）形式はv1.3.8から変更していません。
+- バージョンは `versionCode 34` / `versionName 1.4.0` です。
+
+### English
+
+- **Stable release**: Publishing `v1.4.0` as the stable FreeRDP3 migration release from v1.3.8, with audio playback and GFX rendering verified on a real device. No new features (such as RDP-UDP) are included.
+- **FreeRDP 3.34.2 migration**: Updated FreeRDP from 2.11.2 to 3.34.2, including upstream FreeRDP3 security and bug fixes. Fixes for vulnerabilities reported in FreeRDP versions older than 3.33.1 are included.
+- **Native packaging**: Updated Android NDK from 26.3.11579264 to 29.0.14206865. Replaced FreeRDP2 `libfreerdp2`, `libfreerdp-client2` and `libwinpr2` with FreeRDP3 `libfreerdp3`, `libfreerdp-client3` and `libwinpr3`.
+- **OpenSL ES output**: Remote audio output explicitly selects FreeRDP 3.34.2's OpenSL ES backend (`sys:opensles`); FreeRDP3 AAudio output is disabled. Existing audio on/off and Low bandwidth (`quality:medium`) settings are retained; audio formats are not pinned strictly, avoiding silence on hosts without a matching format.
+- **FreeRDP3 initialization**: Set `LoadChannels = freerdp_client_load_channels` because FreeRDP3 recreates the channel manager after `PreConnect`. `DesktopResize` calls `gdi_resize()`. rdpsnd, cliprdr and RDPGFX are restored, and RDPGFX Reset Graphics PDU is handled safely.
+- **GFX / rendering**: RDPGFX, MediaCodec H.264 (when offered and sent by the server), RemoteFX and Software GDI rendering are retained. `DesktopResize`, rendering-stride and desktop-resize handling were corrected for FreeRDP3.
+- **Clipboard / input / compatibility**: Text-only clipboard remains. CLIPRDR format-list flags are corrected. WingRDP JNI, input protocol and backup JSON format are unchanged from v1.3.8.
+- Version: `versionCode 34` / `versionName 1.4.0`.
+
+## v1.4.0-pre4 — v1.2.0以降から上書き更新可 / In-place update from v1.2.0 or later（同じ正規鍵 / same release key）
+
+Display と Input の両方を同じバージョンで使ってください。Shizuku は Android 操作モードを使うときだけ必要です。
+Use both APKs from the same release. Shizuku is needed only for Android control mode.
+
+### 日本語
+
+- **プレリリース**: `v1.4.0-pre3` でも音声が出なかった問題を修正した `v1.4.0-pre4` です。実機で音声再生とGFX描画を確認済みです。
+- **FreeRDP3再ビルド**: OpenSL ES backend だけを残すため `WITH_AAUDIO=OFF` で FreeRDP 3.34.2 を再ビルドし、APK同梱の `libfreerdp3` / `libfreerdp-client3` / `libwinpr3` を更新しました（旧libが入ったままになる問題を修正）。
+- **channel初期化の修正**: FreeRDP3が `PreConnect` 後にchannelを作り直す際、`LoadChannels` 未設定で rdpsnd / cliprdr / RDPGFX が失われていました。`freerdp_client_load_channels` を設定し、音声・クリップボード・GFXを復帰させました。
+- **GFXクラッシュの修正**: `DesktopResize` コールバックを追加し、RDPGFXのReset Graphics PDUで落ちる問題を修正しました。
+- バージョンは `versionCode 33` / `versionName 1.4.0-pre4` です。
+
+### English
+
+- **Pre-release**: `v1.4.0-pre4` fixes the audio playback problem that remained in `v1.4.0-pre3`. Audio playback and GFX rendering were verified on a real device.
+- **FreeRDP3 rebuild**: Rebuilt FreeRDP 3.34.2 with `WITH_AAUDIO=OFF` so OpenSL ES is the only audio backend, and refreshed the bundled `libfreerdp3`, `libfreerdp-client3` and `libwinpr3` (the APK had been carrying the old libraries).
+- **Channel initialization fix**: FreeRDP3 recreates the channel manager after `PreConnect`; without `LoadChannels`, rdpsnd / cliprdr / RDPGFX were dropped. Set `freerdp_client_load_channels` to restore audio, clipboard and GFX.
+- **GFX crash fix**: Added a `DesktopResize` callback so the RDPGFX Reset Graphics PDU no longer aborts the process.
+- Version: `versionCode 33` / `versionName 1.4.0-pre4`.
+
+## v1.4.0-pre3 — v1.2.0以降から上書き更新可 / In-place update from v1.2.0 or later（同じ正規鍵 / same release key）
+
+Display と Input の両方を同じバージョンで使ってください。Shizuku は Android 操作モードを使うときだけ必要です。
+Use both APKs from the same release. Shizuku is needed only for Android control mode.
+
+### 日本語
+
+- **プレリリース**: FreeRDP3移行版の音声不具合を切り分ける `v1.4.0-pre3` です。v1.3.8（FreeRDP2 + OpenSL ES）では音声が再生されるが `v1.4.0` 系では音声が出ない報告に対して、backend切り分けを行います。
+- **OpenSL ES音声出力**: FreeRDP3のリモート音声backendを、FreeRDP3.34.2同梱のOpenSL ES backend（`sys:opensles`）へ明示選択するようにしました（`v1.4.0-pre2` の `sys:aaudio` から変更）。
+- FreeRDP3 core、既存の音声ON/OFF・低帯域設定、JNI・Inputプロトコル・バックアップ形式は変更していません。
+- バージョンは `versionCode 32` / `versionName 1.4.0-pre3` です。
+
+### English
+
+- **Pre-release**: `v1.4.0-pre3` continues isolating audio playback problems in the FreeRDP3 migration. Reports indicate audio plays in v1.3.8 (FreeRDP2 + OpenSL ES) but not in v1.4.0, so the backend is being checked.
+- **OpenSL ES output**: Explicitly selects FreeRDP3.34.2's OpenSL ES backend (`sys:opensles`) for remote audio output (changed from `sys:aaudio` in `v1.4.0-pre2`).
+- FreeRDP3 core, existing audio on/off and low-bandwidth settings, JNI, input protocol and backup JSON format are unchanged.
+- Version: `versionCode 32` / `versionName 1.4.0-pre3`.
+
+## v1.4.0-pre2 — v1.2.0以降から上書き更新可 / In-place update from v1.2.0 or later（同じ正規鍵 / same release key）
+
+Display と Input の両方を同じバージョンで使ってください。Shizuku は Android 操作モードを使うときだけ必要です。
+Use both APKs from the same release. Shizuku is needed only for Android control mode.
+
+### 日本語
+
+- **プレリリース**: `v1.4.0-pre1` の音声再生不具合を調査し、`v1.4.0-pre2` として切り分けます。実機での音声確認をお願いします。
+- **AAudio音声出力**: FreeRDP3のリモート音声出力backendとして、FreeRDP3.34.2同梱のAAudio backend（`sys:aaudio`）を明示選択するようにしました。
+- **低帯域音声**: 既存の「低帯域」設定では、音声形式を絞り込まず `quality:medium` のみを送る従来動作を維持しました。
+- バージョンは `versionCode 31` / `versionName 1.4.0-pre2` です。
+
+### English
+
+- **Pre-release**: Investigating audio playback problems reported in `v1.4.0-pre1`; this ships as `v1.4.0-pre2`. Please check audio on a real device.
+- **AAudio output**: Explicitly selects FreeRDP3.34.2's AAudio backend (`sys:aaudio`) for remote audio output.
+- **Low-bandwidth audio**: The existing Low bandwidth setting still sends only `quality:medium`, without restricting audio formats.
+- Version: `versionCode 31` / `versionName 1.4.0-pre2`.
+
+## v1.4.0-pre1 — v1.2.0以降から上書き更新可 / In-place update from v1.2.0 or later（同じ正規鍵 / same release key）
+
+Display と Input の両方を同じバージョンで使ってください。Shizuku は Android 操作モードを使うときだけ必要です。
+Use both APKs from the same release. Shizuku is needed only for Android control mode.
+
+### 日本語
+
+- **プレリリース**: 本バージョンはV1.4.0のプレリリースです。安定版へ上げる前に実機での回帰確認を進めています。
+- **FreeRDP 3.34.2移行**: FreeRDP 2.11.2からFreeRDP 3.34.2へ更新し、FreeRDP3系のセキュリティ・不具合修正を取り込みました。3.33.1より前のFreeRDPに報告された脆弱性への対応を含みます。
+- **ネイティブ構成**: Android NDKを29.0.14206865へ更新。FreeRDP2用ライブラリをFreeRDP3用 `libfreerdp3` / `libfreerdp-client3` / `libwinpr3` に置き換えました。
+- **互換性**: WingRDPのJNI・入力プロトコル・設定バックアップ形式は変更していません。新機能（RDP-UDP等）は含みません。
+- バージョンは `versionCode 30` / `versionName 1.4.0-pre1` です。
+
+### English
+
+- **Pre-release**: This version is a V1.4.0 pre-release. Real-device regression checks are in progress before promoting it to a stable release.
+- **FreeRDP 3.34.2 migration**: Updated FreeRDP from 2.11.2 to 3.34.2, including upstream FreeRDP3 security and bug fixes. Fixes for vulnerabilities reported in FreeRDP versions older than 3.33.1 are included.
+- **Native packaging**: Updated Android NDK to 29.0.14206865. Replaced FreeRDP2 native libraries with FreeRDP3 `libfreerdp3`, `libfreerdp-client3` and `libwinpr3`.
+- **Compatibility**: WingRDP JNI, input protocol and backup JSON format are unchanged. No new features (such as RDP-UDP) are included.
+- Version: `versionCode 30` / `versionName 1.4.0-pre1`.
+
 ## v1.3.8 — v1.2.0以降から上書き更新可 / In-place update from v1.2.0 or later（同じ正規鍵 / same release key）
 
 Display と Input の両方を同じバージョンで使ってください。Shizuku は Android 操作モードを使うときだけ必要です。
