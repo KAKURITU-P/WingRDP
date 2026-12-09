@@ -1,5 +1,26 @@
 ﻿# リリースノート / Release notes
 
+## v1.4.0-pre4 — v1.2.0以降から上書き更新可 / In-place update from v1.2.0 or later（同じ正規鍵 / same release key）
+
+Display と Input の両方を同じバージョンで使ってください。Shizuku は Android 操作モードを使うときだけ必要です。
+Use both APKs from the same release. Shizuku is needed only for Android control mode.
+
+### 日本語
+
+- **プレリリース**: `v1.4.0-pre3` でも音声が出なかった問題を修正した `v1.4.0-pre4` です。実機で音声再生とGFX描画を確認済みです。
+- **FreeRDP3再ビルド**: OpenSL ES backend だけを残すため `WITH_AAUDIO=OFF` で FreeRDP 3.34.2 を再ビルドし、APK同梱の `libfreerdp3` / `libfreerdp-client3` / `libwinpr3` を更新しました（旧libが入ったままになる問題を修正）。
+- **channel初期化の修正**: FreeRDP3が `PreConnect` 後にchannelを作り直す際、`LoadChannels` 未設定で rdpsnd / cliprdr / RDPGFX が失われていました。`freerdp_client_load_channels` を設定し、音声・クリップボード・GFXを復帰させました。
+- **GFXクラッシュの修正**: `DesktopResize` コールバックを追加し、RDPGFXのReset Graphics PDUで落ちる問題を修正しました。
+- バージョンは `versionCode 33` / `versionName 1.4.0-pre4` です。
+
+### English
+
+- **Pre-release**: `v1.4.0-pre4` fixes the audio playback problem that remained in `v1.4.0-pre3`. Audio playback and GFX rendering were verified on a real device.
+- **FreeRDP3 rebuild**: Rebuilt FreeRDP 3.34.2 with `WITH_AAUDIO=OFF` so OpenSL ES is the only audio backend, and refreshed the bundled `libfreerdp3`, `libfreerdp-client3` and `libwinpr3` (the APK had been carrying the old libraries).
+- **Channel initialization fix**: FreeRDP3 recreates the channel manager after `PreConnect`; without `LoadChannels`, rdpsnd / cliprdr / RDPGFX were dropped. Set `freerdp_client_load_channels` to restore audio, clipboard and GFX.
+- **GFX crash fix**: Added a `DesktopResize` callback so the RDPGFX Reset Graphics PDU no longer aborts the process.
+- Version: `versionCode 33` / `versionName 1.4.0-pre4`.
+
 ## v1.4.0-pre3 — v1.2.0以降から上書き更新可 / In-place update from v1.2.0 or later（同じ正規鍵 / same release key）
 
 Display と Input の両方を同じバージョンで使ってください。Shizuku は Android 操作モードを使うときだけ必要です。

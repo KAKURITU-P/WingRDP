@@ -11,6 +11,7 @@
 #include <android/native_window_jni.h>
 
 #include <freerdp/freerdp.h>
+#include <freerdp/client.h>
 #include <freerdp/gdi/gdi.h>
 #include <freerdp/input.h>
 #include <freerdp/settings.h>
@@ -1025,6 +1026,20 @@ static void* session_thread(void* arg)
     return NULL;
 }
 
+/* FreeRDP3 expects the client to provide a DesktopResize callback; without it
+ * gdi_ResetGraphics asserts when RDPGFX sends a Reset Graphics PDU. */
+static BOOL wing_desktop_resize(rdpContext* context)
+{
+    if (!context || !context->settings || !context->gdi)
+        return FALSE;
+    const UINT32 width = freerdp_settings_get_uint32(context->settings, FreeRDP_DesktopWidth);
+    const UINT32 height = freerdp_settings_get_uint32(context->settings, FreeRDP_DesktopHeight);
+    if (!gdi_resize(context->gdi, width, height))
+        return FALSE;
+    LOGI("desktop resized: %ux%u", width, height);
+    return TRUE;
+}
+
 /* ---- JNI ---- */
 
 JNIEXPORT jint JNICALL
@@ -1092,6 +1107,12 @@ Java_com_wingrdp_main_FreerdpSession_nativeConnect(JNIEnv* env, jobject thiz, jo
         freerdp_free(instance);
         return -1;
     }
+
+    /* FreeRDP3 rebuilds the channel manager after PreConnect and invokes
+     * instance->LoadChannels. freerdp_context_new (core) leaves it unset, so all
+     * channels registered in PreConnect would be discarded. */
+    instance->LoadChannels = freerdp_client_load_channels;
+    instance->context->update->DesktopResize = wing_desktop_resize;
 
     /* Configure pointer capabilities after context_new. PointerCacheSize defaults are
      * read when pointer_cache_new runs during context_new, so leave it unchanged. */

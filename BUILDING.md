@@ -32,7 +32,7 @@ libfreerdp3.so
 libwinpr3.so
 ```
 
-The application builds `libwingrdp.so` through CMake. Its FreeRDP CMake targets use the same `FREERDP_INSTALL_ROOT` property.
+The application builds `libwingrdp.so` through CMake. Its FreeRDP CMake targets use the same `FREERDP_INSTALL_ROOT` property. The three FreeRDP libraries above are **copied into the repository** from the install prefix; after rebuilding FreeRDP, refresh them from `<prefix>/lib/` and rebuild the app, otherwise the APK keeps bundling the old libraries.
 
 ## Release signing
 
@@ -71,7 +71,17 @@ Remove `WINGRDP_USE_DEBUG_SIGNING` (or set it to `false`) and run `./gradlew.bat
 
 ## Cross-building FreeRDP
 
-FreeRDP is built for `arm64-v8a`, Android API 28, with RDPGFX, RDPSND, MediaCodec, and OpenSL ES enabled. H.264 hardware decoding is used when the server negotiates and sends H.264. WingRDP explicitly selects `sys:opensles`; audio uses the OpenSL ES backend. See `TODO.md` for Windows/NDK build pitfalls from this project.
+FreeRDP is built for `arm64-v8a`, Android API 28, with RDPGFX, RDPSND, MediaCodec, and OpenSL ES enabled. H.264 hardware decoding is used when the server negotiates and sends H.264. WingRDP explicitly selects `sys:opensles`; audio uses the OpenSL ES backend.
+
+Build FreeRDP 3.34.2 with `WITH_OPENSLES=ON` and **`WITH_AAUDIO=OFF`** so the OpenSL ES backend is the only audio output backend. Use NDK 29.0.14206865 (NDK 26.3 lacks `AMEDIACODEC_BUFFER_FLAG_KEY_FRAME` and fails to build `h264_mediacodec.c`). The OpenSSL 1.1.1w static libraries are reused from `openssl-src-111`. After `cmake --build <build-dir> --target install`, copy `libfreerdp3.so`, `libfreerdp-client3.so` and `libwinpr3.so` from the install prefix `lib/` into `main-client/src/main/jniLibs/arm64-v8a/`.
+
+Client integration notes for FreeRDP3:
+
+- `freerdp_context_new()` does not install `instance->LoadChannels`. Set it to `freerdp_client_load_channels`; otherwise FreeRDP3 rebuilds the channel manager after `PreConnect` and drops every channel (rdpsnd, cliprdr, RDPGFX), causing silent audio.
+- Provide `context->update->DesktopResize` (call `gdi_resize()`); otherwise RDPGFX Reset Graphics PDU hits `WINPR_ASSERT(update->DesktopResize)` and aborts the process.
+- `gdi_graphics_pipeline_init()` must be called when the RDPGFX channel connects so GFX/H.264 rendering works.
+
+See `TODO.md` for Windows/NDK build pitfalls from this project.
 
 ## Third-party licenses
 
