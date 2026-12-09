@@ -1,5 +1,24 @@
 ﻿# リリースノート / Release notes
 
+## v1.4.0-pre2 — v1.2.0以降から上書き更新可 / In-place update from v1.2.0 or later（同じ正規鍵 / same release key）
+
+Display と Input の両方を同じバージョンで使ってください。Shizuku は Android 操作モードを使うときだけ必要です。
+Use both APKs from the same release. Shizuku is needed only for Android control mode.
+
+### 日本語
+
+- **プレリリース**: `v1.4.0-pre1` の音声再生不具合を調査し、`v1.4.0-pre2` として切り分けます。実機での音声確認をお願いします。
+- **AAudio音声出力**: FreeRDP3のリモート音声出力backendとして、FreeRDP3.34.2同梱のAAudio backend（`sys:aaudio`）を明示選択するようにしました。
+- **低帯域音声**: 既存の「低帯域」設定では、音声形式を絞り込まず `quality:medium` のみを送る従来動作を維持しました。
+- バージョンは `versionCode 31` / `versionName 1.4.0-pre2` です。
+
+### English
+
+- **Pre-release**: Investigating audio playback problems reported in `v1.4.0-pre1`; this ships as `v1.4.0-pre2`. Please check audio on a real device.
+- **AAudio output**: Explicitly selects FreeRDP3.34.2's AAudio backend (`sys:aaudio`) for remote audio output.
+- **Low-bandwidth audio**: The existing Low bandwidth setting still sends only `quality:medium`, without restricting audio formats.
+- Version: `versionCode 31` / `versionName 1.4.0-pre2`.
+
 ## v1.4.0-pre1 — v1.2.0以降から上書き更新可 / In-place update from v1.2.0 or later（同じ正規鍵 / same release key）
 
 Display と Input の両方を同じバージョンで使ってください。Shizuku は Android 操作モードを使うときだけ必要です。

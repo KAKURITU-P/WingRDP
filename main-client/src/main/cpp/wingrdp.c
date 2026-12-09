@@ -718,22 +718,19 @@ static BOOL wing_pre_connect(freerdp* instance)
         freerdp_settings_set_bool(s, FreeRDP_CompressionEnabled, TRUE);
     }
 
-    /* Low-bandwidth audio: register rdpsnd with the medium quality mode
-     * before load_addins. The channel registration helpers ignore duplicates
-     * by name, so these args win over the default {"rdpsnd"} that load_addins
-     * would add. No format fields are pinned: pinning channel/rate (exact
-     * matches against the server's offered formats) left hosts that offer
-     * no matching format silent, because the reported client format list
-     * ended up empty and the server never started streaming. The medium
-     * quality mode is only a hint for the server's own format selection. */
-    if (c->audioPlayback && c->audioQuality == 1) {
-        char* rdpsndArgs[] = { "rdpsnd", "quality:medium" };
-        const size_t rdpsndArgc = sizeof(rdpsndArgs) / sizeof(rdpsndArgs[0]);
+    /* FreeRDP3 ships an AAudio backend. Register rdpsnd explicitly with
+     * sys:aaudio so load_addins does not add another rdpsnd registration.
+     * Low-bandwidth audio adds only a medium quality-mode hint; no audio
+     * format fields are pinned, which would disable playback on hosts that
+     * do not offer a matching format. */
+    if (c->audioPlayback) {
+        const char* const rdpsndArgs[] = { "rdpsnd", "sys:aaudio", "quality:medium" };
+        const size_t rdpsndArgc = (c->audioQuality == 1) ? 3 : 2;
         if (!freerdp_client_add_static_channel(s, rdpsndArgc, rdpsndArgs) ||
             !freerdp_client_add_dynamic_channel(s, rdpsndArgc, rdpsndArgs))
-            LOGE("failed to register low-bandwidth rdpsnd options");
+            LOGE("failed to register rdpsnd AAudio options");
         else
-            LOGI("rdpsnd low-bandwidth audio requested (quality:medium)");
+            LOGI("rdpsnd AAudio requested%s", (c->audioQuality == 1) ? " (quality:medium)" : "");
     }
 
     if (freerdp_client_load_addins(instance->context->channels, s) != TRUE) {
