@@ -55,6 +55,7 @@ class SettingsActivity : AppCompatActivity() {
     private val addedApps = mutableListOf<AppSettings.InputApp>()
     private var pendingBackupJson: String? = null
     private lateinit var experimentalSwitch: SwitchCompat
+    private lateinit var swivelModeSwitch: SwitchCompat
 
     private val exportBackupLauncher =
         registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
@@ -401,6 +402,18 @@ class SettingsActivity : AppCompatActivity() {
             setPadding(dp(4), dp(4), dp(4), dp(16))
         })
 
+        swivelModeSwitch = SwitchCompat(this).apply {
+            text = getString(R.string.settings_swivel_mode_disable)
+            isChecked = AppSettings.swivelModeForceDisabled(this@SettingsActivity)
+        }
+        root.addView(swivelModeSwitch)
+        root.addView(TextView(this).apply {
+            text = getString(R.string.settings_swivel_mode_disable_hint)
+            textSize = 13f
+            setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.text_hint))
+            setPadding(dp(4), dp(4), dp(4), dp(16))
+        })
+
         root.addView(primaryButton(getString(R.string.settings_save)) {
             AppSettings.setUiLanguage(
                 this@SettingsActivity,
@@ -462,6 +475,7 @@ class SettingsActivity : AppCompatActivity() {
             }
             AppSettings.setInputApps(this@SettingsActivity, addedApps)
             AppSettings.setExperimentalFeatures(this@SettingsActivity, experimentalSwitch.isChecked)
+            AppSettings.setSwivelModeForceDisabled(this@SettingsActivity, swivelModeSwitch.isChecked)
             Toast.makeText(applicationContext, R.string.settings_saved, Toast.LENGTH_SHORT).show()
             setResult(RESULT_OK)
             finish()
@@ -540,6 +554,7 @@ class SettingsActivity : AppCompatActivity() {
         scrollInertiaSwitch.isChecked = AppSettings.scrollInertia(this)
         keepScreenOnSwitch.isChecked = AppSettings.keepScreenOn(this)
         rdpUdpSwitch.isChecked = AppSettings.rdpUdpEnabled(this)
+        swivelModeSwitch.isChecked = AppSettings.swivelModeForceDisabled(this)
         addedApps.clear()
         addedApps.addAll(AppSettings.inputApps(this))
         refreshInputApps(AppSettings.inputPackage(this))

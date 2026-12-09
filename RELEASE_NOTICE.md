@@ -1,5 +1,30 @@
 ﻿# リリースノート / Release notes
 
+## v1.4.2 — v1.2.0以降から上書き更新可 / In-place update from v1.2.0 or later（同じ正規鍵 / same release key）
+
+Display と Input の両方を同じバージョンで使ってください。Shizuku は Android 操作モードを使うときだけ必要です。
+Use both APKs from the same release. Shizuku is needed only for Android control mode.
+
+### 日本語
+
+- **実験的機能**: 詳細設定の「実験的機能を有効化する」下に **「スイベルモードを強制しない」ON/OFF**を追加。**既定OFF**。
+- **セカンド画面不要**: ON時、セカンド画面が無い場合でもRDPをメイン画面で開始します。従来の「スイベル待ち」で止まりません。スイベル案内も表示しません。pending connectionでも開始できます。
+- **Pad起動**: セカンド画面が無い場合はPad自動起動をスキップ。セカンド画面がある場合は、ON/OFFに関わらず従来どおりセカンド画面へPadを起動します。
+- **変更しないもの**: OS側でスイベルモードへ切り替える操作は行いません。`requestedOrientation` のlandscape強制も維持。RDP / Input protocol / JNIは変更ありません。
+- **バックアップ**: backup JSONに optional `swivelModeForceDisabled` を追加。従来backupは読み込み可能で、未指定時はOFF。
+- **実機確認**: ON/OFF、セカンド画面無しでのRDP開始、Pad条件、スイベル案内、backup関連の実装確認。v1.4.2での追加実機確認はユーザー側でOK確認済み。
+- バージョンは `versionCode 36` / `versionName 1.4.2` です。
+
+### English
+
+- **Experimental**: Added **Don't require swivel mode** ON/OFF under **Enable experimental features** in Settings. **Off by default**.
+- **No secondary display required**: When on, RDP can start on the main display if no secondary display is available instead of waiting for swivel. The swivel guide is hidden. Pending connections can start.
+- **Pad launch**: If no secondary display is available, Pad auto-launch is skipped. If a secondary display exists, Pad is launched there regardless of this toggle.
+- **Unchanged**: The app does not switch the OS into swivel mode itself. Landscape `requestedOrientation` forcing remains. RDP, input protocol and JNI are unchanged.
+- **Backup**: Optional `swivelModeForceDisabled` was added to backup JSON. Older backups remain readable and default it to off.
+- **Verification**: ON/OFF, RDP startup without a secondary display, Pad conditions, swivel guidance and backup wiring checked. Real-device check for this v1.4.2 addition is user-confirmed.
+- Version: `versionCode 36` / `versionName 1.4.2`.
+
 ## v1.4.1 — v1.2.0以降から上書き更新可 / In-place update from v1.2.0 or later（同じ正規鍵 / same release key）
 
 Display と Input の両方を同じバージョンで使ってください。Shizuku は Android 操作モードを使うときだけ必要です。

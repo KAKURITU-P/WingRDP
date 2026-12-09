@@ -68,6 +68,7 @@ object AppSettings {
     private const val KEY_INPUT_ACTIVITY = "input_activity"
     private const val KEY_INPUT_APPS = "input_apps"
     private const val KEY_EXPERIMENTAL = "experimental_features"
+    private const val KEY_SWIVEL_MODE_FORCE_DISABLED = "swivel_mode_force_disabled"
 
     /** An input app the user explicitly registered in Display settings. */
     data class InputApp(
@@ -242,6 +243,13 @@ object AppSettings {
 
     fun setExperimentalFeatures(context: Context, value: Boolean) =
         prefs(context).edit().putBoolean(KEY_EXPERIMENTAL, value).commit()
+
+    /** Do not require swivel mode or a secondary display for RDP. */
+    fun swivelModeForceDisabled(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_SWIVEL_MODE_FORCE_DISABLED, false)
+
+    fun setSwivelModeForceDisabled(context: Context, value: Boolean) =
+        prefs(context).edit().putBoolean(KEY_SWIVEL_MODE_FORCE_DISABLED, value).commit()
 
     /** Sent to the input client immediately after it connects. */
     /**

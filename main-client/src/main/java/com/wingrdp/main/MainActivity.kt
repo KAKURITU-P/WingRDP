@@ -788,7 +788,7 @@ class MainActivity : AppCompatActivity(), InputServer.Listener, FreerdpSession.L
         cancelReconnect()
         intentionalDisconnect = false
         if (!isReconnect) sessionWasConnected = false
-        if (secondaryDisplay() == null) {
+        if (secondaryDisplay() == null && !AppSettings.swivelModeForceDisabled(this)) {
             pendingRdpConnection = spec
             statusView.text = getString(R.string.status_waiting_for_swivel)
             return
@@ -1120,6 +1120,7 @@ class MainActivity : AppCompatActivity(), InputServer.Listener, FreerdpSession.L
     private fun launchPadOnSecondary() {
         val secondary = secondaryDisplay()
             ?: run {
+                if (AppSettings.swivelModeForceDisabled(this)) return
                 appendLog(getString(R.string.error_no_secondary))
                 return
             }
@@ -1145,7 +1146,9 @@ class MainActivity : AppCompatActivity(), InputServer.Listener, FreerdpSession.L
         if (!::swivelGuideOverlay.isInitialized) return
         val secondary = secondaryDisplay()
         val pending = pendingRdpConnection
-        if (secondary != null && pending != null && session == null) {
+        if ((secondary != null || AppSettings.swivelModeForceDisabled(this)) &&
+            pending != null && session == null
+        ) {
             pendingRdpConnection = null
             startRdpConnection(pending)
             return
@@ -1154,7 +1157,8 @@ class MainActivity : AppCompatActivity(), InputServer.Listener, FreerdpSession.L
             !padLaunchedForSession && !padClientConnected)
             launchPadOnSecondary()
 
-        val showGuide = secondary == null && session?.isConnected == true
+        val showGuide = secondary == null && session?.isConnected == true &&
+            !AppSettings.swivelModeForceDisabled(this)
         swivelGuideOverlay.visibility = if (showGuide) View.VISIBLE else View.GONE
     }
 

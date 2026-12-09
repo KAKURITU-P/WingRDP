@@ -121,6 +121,8 @@
     <string name="settings_input_empty">No apps added yet</string>
     <string name="settings_app_info">App info</string>
     <string name="settings_experimental">Enable experimental features</string>
+    <string name="settings_swivel_mode_disable">Don\'t require swivel mode</string>
+    <string name="settings_swivel_mode_disable_hint">Run RDP on a single screen when no secondary display is available; skip the swivel guide. A secondary display is still used when present.</string>
     <string name="settings_experimental_hint">Shows the experimental Android input (Shizuku) section on the connection screen.</string>
     <string name="settings_save">Save settings &amp; return</string>
     <string name="settings_discard">Back without saving</string>

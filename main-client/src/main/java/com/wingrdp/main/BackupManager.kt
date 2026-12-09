@@ -47,6 +47,7 @@ object BackupManager {
             put("audioPlayback", AppSettings.audioPlayback(context))
             put("audioQuality", AppSettings.audioQuality(context))
             put("rdpUdpEnabled", AppSettings.rdpUdpEnabled(context))
+            put("swivelModeForceDisabled", AppSettings.swivelModeForceDisabled(context))
             put("inputPackage", AppSettings.inputPackage(context))
             put("inputActivity", AppSettings.inputActivity(context))
             put(
@@ -150,6 +151,10 @@ object BackupManager {
             AppSettings.setRdpUdpEnabled(
                 context,
                 settings.optBoolean("rdpUdpEnabled", false),
+            )
+            AppSettings.setSwivelModeForceDisabled(
+                context,
+                settings.optBoolean("swivelModeForceDisabled", false),
             )
             AppSettings.setInputPackage(context, settings.optString("inputPackage", ""))
             AppSettings.setInputActivity(context, settings.optString("inputActivity", ""))
