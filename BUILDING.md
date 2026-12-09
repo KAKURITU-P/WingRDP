@@ -71,7 +71,7 @@ Remove `WINGRDP_USE_DEBUG_SIGNING` (or set it to `false`) and run `./gradlew.bat
 
 ## Cross-building FreeRDP
 
-FreeRDP is built for `arm64-v8a`, Android API 28, with RDPGFX, RDPSND, MediaCodec, and OpenSL ES enabled. H.264 hardware decoding is used when the server negotiates and sends H.264. Audio uses the OpenSL ES backend. See `TODO.md` for Windows/NDK build pitfalls from this project.
+FreeRDP is built for `arm64-v8a`, Android API 28, with RDPGFX, RDPSND, MediaCodec, and OpenSL ES enabled. H.264 hardware decoding is used when the server negotiates and sends H.264. WingRDP explicitly selects `sys:opensles`; audio uses the OpenSL ES backend. See `TODO.md` for Windows/NDK build pitfalls from this project.
 
 ## Third-party licenses
 

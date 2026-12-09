@@ -718,19 +718,20 @@ static BOOL wing_pre_connect(freerdp* instance)
         freerdp_settings_set_bool(s, FreeRDP_CompressionEnabled, TRUE);
     }
 
-    /* FreeRDP3 ships an AAudio backend. Register rdpsnd explicitly with
-     * sys:aaudio so load_addins does not add another rdpsnd registration.
-     * Low-bandwidth audio adds only a medium quality-mode hint; no audio
-     * format fields are pinned, which would disable playback on hosts that
-     * do not offer a matching format. */
+    /* FreeRDP3 ships an OpenSL ES backend. v1.3.8 uses this backend with
+     * FreeRDP2; pin it explicitly instead of letting FreeRDP3 prefer AAudio.
+     * Register rdpsnd ourselves so load_addins does not add another rdpsnd
+     * registration. Low-bandwidth audio adds only a medium quality-mode hint;
+     * no audio format fields are pinned, which would disable playback on hosts
+     * that do not offer a matching format. */
     if (c->audioPlayback) {
-        const char* const rdpsndArgs[] = { "rdpsnd", "sys:aaudio", "quality:medium" };
+        const char* const rdpsndArgs[] = { "rdpsnd", "sys:opensles", "quality:medium" };
         const size_t rdpsndArgc = (c->audioQuality == 1) ? 3 : 2;
         if (!freerdp_client_add_static_channel(s, rdpsndArgc, rdpsndArgs) ||
             !freerdp_client_add_dynamic_channel(s, rdpsndArgc, rdpsndArgs))
-            LOGE("failed to register rdpsnd AAudio options");
+            LOGE("failed to register rdpsnd OpenSL ES options");
         else
-            LOGI("rdpsnd AAudio requested%s", (c->audioQuality == 1) ? " (quality:medium)" : "");
+            LOGI("rdpsnd OpenSL ES requested%s", (c->audioQuality == 1) ? " (quality:medium)" : "");
     }
 
     if (freerdp_client_load_addins(instance->context->channels, s) != TRUE) {

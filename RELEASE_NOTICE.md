@@ -1,5 +1,24 @@
 ﻿# リリースノート / Release notes
 
+## v1.4.0-pre3 — v1.2.0以降から上書き更新可 / In-place update from v1.2.0 or later（同じ正規鍵 / same release key）
+
+Display と Input の両方を同じバージョンで使ってください。Shizuku は Android 操作モードを使うときだけ必要です。
+Use both APKs from the same release. Shizuku is needed only for Android control mode.
+
+### 日本語
+
+- **プレリリース**: FreeRDP3移行版の音声不具合を切り分ける `v1.4.0-pre3` です。v1.3.8（FreeRDP2 + OpenSL ES）では音声が再生されるが `v1.4.0` 系では音声が出ない報告に対して、backend切り分けを行います。
+- **OpenSL ES音声出力**: FreeRDP3のリモート音声backendを、FreeRDP3.34.2同梱のOpenSL ES backend（`sys:opensles`）へ明示選択するようにしました（`v1.4.0-pre2` の `sys:aaudio` から変更）。
+- FreeRDP3 core、既存の音声ON/OFF・低帯域設定、JNI・Inputプロトコル・バックアップ形式は変更していません。
+- バージョンは `versionCode 32` / `versionName 1.4.0-pre3` です。
+
+### English
+
+- **Pre-release**: `v1.4.0-pre3` continues isolating audio playback problems in the FreeRDP3 migration. Reports indicate audio plays in v1.3.8 (FreeRDP2 + OpenSL ES) but not in v1.4.0, so the backend is being checked.
+- **OpenSL ES output**: Explicitly selects FreeRDP3.34.2's OpenSL ES backend (`sys:opensles`) for remote audio output (changed from `sys:aaudio` in `v1.4.0-pre2`).
+- FreeRDP3 core, existing audio on/off and low-bandwidth settings, JNI, input protocol and backup JSON format are unchanged.
+- Version: `versionCode 32` / `versionName 1.4.0-pre3`.
+
 ## v1.4.0-pre2 — v1.2.0以降から上書き更新可 / In-place update from v1.2.0 or later（同じ正規鍵 / same release key）
 
 Display と Input の両方を同じバージョンで使ってください。Shizuku は Android 操作モードを使うときだけ必要です。
