@@ -4,7 +4,7 @@
 
 An RDP client for the LG Wing in swivel mode. It shows your Windows PC on the main display and a keyboard and touchpad on the secondary display.
 
-Latest release: [V1.3.8](https://github.com/KAKURITU-P/WingRDP/releases/tag/v1.3.8)
+Latest release: [V1.4.1](https://github.com/KAKURITU-P/WingRDP/releases/tag/v1.4.1)
 
 Display language and keyboard layout (JIS / US) can be changed in **Settings** in the Display app. By default they follow the device setting: Japanese devices get Japanese + JIS, all others get English + US.
 
@@ -34,8 +34,13 @@ Open **Settings** in the Display app to change:
 - **Display language**: follow device / Japanese / English
 - **Keyboard layout**: follow device / JIS / US
 - **Theme**: follow device / dark / light. Applied to both Display and WingRDP Input.
+- **Connection quality**: automatic / balanced / low bandwidth / custom
+- **RDP-UDP transport**: optional reliable UDP multitransport when offered by the server. Falls back to TCP. Requires UDP reachability; **off by default**. FreeRDP marks UDP multitransport **experimental**
+- **Remote audio**: on / off
+- **Remote audio quality**: standard / low bandwidth, available when remote audio is on
 - **Cursor speed** and **scroll speed**: adjust trackpad pointer and two-finger / scroll-strip scrolling speed
 - **Natural scrolling**: reverse the scroll direction
+- **Scroll inertia**: keep scrolling briefly after lifting fingers
 - **Keep screen on during RDP**: prevent the display from sleeping while a session is connected
 - **Auto-launch input app**: add apps via **Add**, then choose from the default or your added apps; the default launches WingRDP Input
 - **Backup**: export/import connection presets (including port, domain and resolution) and the settings above as JSON
@@ -120,7 +125,7 @@ Tap **Settings → App info → Check for updates** in the Display app. If a new
 
 ## Notes
 
-- MediaCodec hardware-decodes H.264 when the server negotiates and sends H.264. Audio uses FreeRDP OpenSL ES.
+- FreeRDP 3.34.2 provides RDPGFX / RemoteFX / optional reliable UDP multitransport. MediaCodec hardware-decodes H.264 when the server negotiates and sends H.264. Audio uses FreeRDP OpenSL ES.
 - Plain-text clipboard content is shared in both directions while an RDP session is connected.
 - If an established RDP session drops unexpectedly, WingRDP reconnects automatically with exponential backoff (up to 10 attempts). Pressing **Disconnect** stops reconnection.
 - The negotiated codec depends on the RDP server.
