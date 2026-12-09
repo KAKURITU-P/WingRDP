@@ -83,6 +83,7 @@ typedef struct {
     int qualityCustom;
     BOOL audioPlayback;
     int audioQuality; /* 0=standard, 1=low bandwidth (rdpsnd quality:medium) */
+    BOOL rdpUdp; /* RDP-UDP reliable multitransport; TCP fallback remains active. */
     volatile int running;
     volatile int alive;
     pthread_mutex_t qlock;
@@ -653,6 +654,14 @@ static BOOL wing_pre_connect(freerdp* instance)
     WingContext* c = (WingContext*)instance->context;
     /* Enable server audio playback and the RDP Graphics Pipeline. */
     freerdp_settings_set_bool(s, FreeRDP_AudioPlayback, c->audioPlayback ? TRUE : FALSE);
+    /* RDP-UDP (FreeRDP multitransport): reliable UDP + Soft-Sync, TCP fallback remains.
+     * Matches FreeRDP3 /multitransport:udp when enabled; fully disabled otherwise. */
+    const BOOL rdpUdp = c->rdpUdp ? TRUE : FALSE;
+    freerdp_settings_set_bool(s, FreeRDP_SupportMultitransport, rdpUdp);
+    freerdp_settings_set_bool(s, FreeRDP_SupportMultitransportUdp, rdpUdp);
+    freerdp_settings_set_uint32(
+        s, FreeRDP_MultitransportFlags,
+        rdpUdp ? (TRANSPORT_TYPE_UDP_FECR | SOFTSYNC_TCP_TO_UDP) : 0);
     freerdp_settings_set_bool(s, FreeRDP_SupportGraphicsPipeline, TRUE);
     freerdp_settings_set_bool(s, FreeRDP_GfxH264, TRUE);
     freerdp_settings_set_bool(s, FreeRDP_GfxAVC444, FALSE);
@@ -1049,7 +1058,8 @@ Java_com_wingrdp_main_FreerdpSession_nativeConnect(JNIEnv* env, jobject thiz, jo
                                                    jstring password, jstring domain,
                                                    jint width, jint height, jstring dataDir,
                                                    jint quality, jint qualityCustom,
-                                                   jboolean audioPlayback, jint audioQuality)
+                                                   jboolean audioPlayback, jint audioQuality,
+                                                   jboolean rdpUdpEnabled)
 {
     /* FreeRDP の settings_new は HOME / XDG_* 環境変数を要求する。
      * Android アプリプロセスにはこれらが無いため、アプリの filesDir を設定する。 */
@@ -1190,6 +1200,7 @@ Java_com_wingrdp_main_FreerdpSession_nativeConnect(JNIEnv* env, jobject thiz, jo
     c->qualityCustom = (int)qualityCustom;
     c->audioPlayback = audioPlayback ? TRUE : FALSE;
     c->audioQuality = (int)audioQuality;
+    c->rdpUdp = rdpUdpEnabled ? TRUE : FALSE;
 
     rdpSettings* s = instance->context->settings;
     {

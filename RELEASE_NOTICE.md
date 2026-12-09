@@ -1,5 +1,28 @@
 ﻿# リリースノート / Release notes
 
+## v1.4.1 — v1.2.0以降から上書き更新可 / In-place update from v1.2.0 or later（同じ正規鍵 / same release key）
+
+Display と Input の両方を同じバージョンで使ってください。Shizuku は Android 操作モードを使うときだけ必要です。
+Use both APKs from the same release. Shizuku is needed only for Android control mode.
+
+### 日本語
+
+- **RDP-UDPトグル**: 詳細設定に `RDP-UDP 通信` を追加。**既定OFF**。ONでFreeRDP3の reliable UDP multitransport（`TRANSPORT_TYPE_UDP_FECR` + `SOFTSYNC_TCP_TO_UDP`、`/multitransport:udp` 相当）を要求します。TCPフォールバックは維持。OFF時はmultitransportを明示無効化します。lossy UDP / `TRANSPORT_TYPE_UDP_PREFERRED` は使いません。
+- **FreeRDP3 UDP対応**: FreeRDP 3.34.2 を `WITH_RDPEUDP=ON` で再ビルドし、同梱 `libfreerdp3` / `libfreerdp-client3` / `libwinpr3` を更新。音声出力は引き続き OpenSL ES `sys:opensles`、`WITH_AAUDIO=OFF`。FreeRDP3ではUDP multitransportを **experimental** と表示しています。
+- **条件**: 接続先が reliable UDP (UDPFECR) を提示し、UDP到達性があり、direct TLS（gateway/proxy無し）である必要があります。利用できない場合はTCPのままです。UDP優先ではなく、UDP経路が使える場合に限り追加transportとして動作します。
+- **バックアップ**: backup JSONに optional `rdpUdpEnabled` を追加。従来backupは読み込み可能で、未指定時はOFF。既存の `audioPlayback` / `audioQuality` / `connectionQuality` / `qualityCustom` 等は維持。JNI内部引数はRDP-UDP用に1項目追加。Input protocolは変更しません。
+- **実機検証**: ONで `RDP-UDP connected` / `setting up a reliable UDP tunnel` / `UDP multitransport tunnel ready` / `protocol version 0x0101` / `MTU 1232` を確認。OFFではmultitransport系ログが出ずTCP経路。音声・GFX・`desktop resized`・clipboard活動・no crash・no invalid flagsを確認済みです。全回帰は引き続き実施してください。
+- バージョンは `versionCode 35` / `versionName 1.4.1` です。
+
+### English
+
+- **RDP-UDP toggle**: Added `RDP-UDP transport` in Settings, **off by default**. When enabled it requests FreeRDP3 reliable UDP multitransport (`TRANSPORT_TYPE_UDP_FECR` + `SOFTSYNC_TCP_TO_UDP`, matching `/multitransport:udp`). TCP fallback remains. When disabled it explicitly disables multitransport. Lossy UDP and `TRANSPORT_TYPE_UDP_PREFERRED` are not requested.
+- **FreeRDP3 UDP support**: Rebuilt FreeRDP 3.34.2 with `WITH_RDPEUDP=ON`, refreshing bundled `libfreerdp3`, `libfreerdp-client3` and `libwinpr3`. Audio output remains OpenSL ES `sys:opensles`; `WITH_AAUDIO=OFF`. FreeRDP3 marks UDP multitransport **experimental**.
+- **Requirements**: Server reliable UDP (UDPFECR) offer, UDP reachability, direct TLS (no gateway/proxy); otherwise FreeRDP stays on TCP. This adds a UDP transport when available, not UDP-preferred static-channel tunneling.
+- **Backup**: Optional `rdpUdpEnabled` was added to backup JSON. Older backups remain readable and default it to off. Existing `audioPlayback`, `audioQuality`, `connectionQuality`, `qualityCustom`, etc. remain. One JNI-internal argument was added for RDP-UDP; input protocol is unchanged.
+- **Real-device verification**: With the toggle on, `RDP-UDP connected`, `setting up a reliable UDP tunnel`, `UDP multitransport tunnel ready`, `protocol version 0x0101`, `MTU 1232`. With it off, no multitransport logs; TCP path. Audio, GFX, `desktop resized`, clipboard activity, no crash, no invalid flags verified. Full regression testing still recommended.
+- Version: `versionCode 35` / `versionName 1.4.1`.
+
 ## v1.4.0 — v1.2.0以降から上書き更新可 / In-place update from v1.2.0 or later（同じ正規鍵 / same release key）
 
 Display と Input の両方を同じバージョンで使ってください。Shizuku は Android 操作モードを使うときだけ必要です。

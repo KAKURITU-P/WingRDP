@@ -77,6 +77,8 @@
     <string name="settings_keep_screen_on">Keep screen on during RDP</string>
     <string name="settings_keep_screen_on_hint">Prevents the display from sleeping while an RDP session is connected.</string>
     <string name="settings_connection_quality">Connection quality</string>
+    <string name="settings_rdp_udp">RDP-UDP transport</string>
+    <string name="settings_rdp_udp_hint">Allow reliable UDP multitransport when offered by the server. Falls back to TCP. Requires UDP reachability.</string>
     <string name="settings_quality_auto">Auto (best quality)</string>
     <string name="settings_quality_balanced">Balanced (H.264)</string>
     <string name="settings_quality_low">Low bandwidth (RemoteFX)</string>

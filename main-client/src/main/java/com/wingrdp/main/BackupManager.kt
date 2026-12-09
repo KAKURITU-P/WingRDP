@@ -46,6 +46,7 @@ object BackupManager {
             put("qualityCustom", AppSettings.qualityCustom(context))
             put("audioPlayback", AppSettings.audioPlayback(context))
             put("audioQuality", AppSettings.audioQuality(context))
+            put("rdpUdpEnabled", AppSettings.rdpUdpEnabled(context))
             put("inputPackage", AppSettings.inputPackage(context))
             put("inputActivity", AppSettings.inputActivity(context))
             put(
@@ -145,6 +146,10 @@ object BackupManager {
             AppSettings.setAudioQuality(
                 context,
                 settings.optInt("audioQuality", AppSettings.AUDIO_QUALITY_STANDARD),
+            )
+            AppSettings.setRdpUdpEnabled(
+                context,
+                settings.optBoolean("rdpUdpEnabled", false),
             )
             AppSettings.setInputPackage(context, settings.optString("inputPackage", ""))
             AppSettings.setInputActivity(context, settings.optString("inputActivity", ""))

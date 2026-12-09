@@ -63,6 +63,7 @@ object AppSettings {
     private const val KEY_QUALITY_CUSTOM = "quality_custom"
     private const val KEY_AUDIO_PLAYBACK = "audio_playback"
     private const val KEY_AUDIO_QUALITY = "audio_quality"
+    private const val KEY_RDP_UDP = "rdp_udp"
     private const val KEY_INPUT_PACKAGE = "input_package"
     private const val KEY_INPUT_ACTIVITY = "input_activity"
     private const val KEY_INPUT_APPS = "input_apps"
@@ -143,6 +144,13 @@ object AppSettings {
         prefs(context).edit()
             .putInt(KEY_CONNECTION_QUALITY, value.coerceIn(QUALITY_AUTO, QUALITY_CUSTOM))
             .commit()
+
+    /** Allow FreeRDP reliable UDP multitransport when the server offers it. */
+    fun rdpUdpEnabled(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_RDP_UDP, false)
+
+    fun setRdpUdpEnabled(context: Context, value: Boolean) =
+        prefs(context).edit().putBoolean(KEY_RDP_UDP, value).commit()
 
     /** Bit flags used when [connectionQuality] is [QUALITY_CUSTOM]. */
     fun qualityCustom(context: Context): Int =

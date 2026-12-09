@@ -73,7 +73,9 @@ Remove `WINGRDP_USE_DEBUG_SIGNING` (or set it to `false`) and run `./gradlew.bat
 
 FreeRDP is built for `arm64-v8a`, Android API 28, with RDPGFX, RDPSND, MediaCodec, and OpenSL ES enabled. H.264 hardware decoding is used when the server negotiates and sends H.264. WingRDP explicitly selects `sys:opensles`; audio uses the OpenSL ES backend.
 
-Build FreeRDP 3.34.2 with `WITH_OPENSLES=ON` and **`WITH_AAUDIO=OFF`** so the OpenSL ES backend is the only audio output backend. Use NDK 29.0.14206865 (NDK 26.3 lacks `AMEDIACODEC_BUFFER_FLAG_KEY_FRAME` and fails to build `h264_mediacodec.c`). The OpenSSL 1.1.1w static libraries are reused from `openssl-src-111`. After `cmake --build <build-dir> --target install`, copy `libfreerdp3.so`, `libfreerdp-client3.so` and `libwinpr3.so` from the install prefix `lib/` into `main-client/src/main/jniLibs/arm64-v8a/`.
+Build FreeRDP 3.34.2 with `WITH_OPENSLES=ON`, **`WITH_AAUDIO=OFF`**, and `WITH_RDPEUDP=ON`. `WITH_AAUDIO=OFF` makes OpenSL ES the only audio output backend; `WITH_RDPEUDP=ON` enables FreeRDP3 experimental reliable UDP multitransport. Use NDK 29.0.14206865 (NDK 26.3 lacks `AMEDIACODEC_BUFFER_FLAG_KEY_FRAME` and fails to build `h264_mediacodec.c`). The OpenSSL 1.1.1w static libraries are reused from `openssl-src-111`. After `cmake --build <build-dir> --target install`, copy `libfreerdp3.so`, `libfreerdp-client3.so` and `libwinpr3.so` from the install prefix `lib/` into `main-client/src/main/jniLibs/arm64-v8a/`.
+
+RDP-UDP in the app is **off by default**. When enabled it requests reliable UDP (`TRANSPORT_TYPE_UDP_FECR`) + Soft-Sync (`SOFTSYNC_TCP_TO_UDP`), matching FreeRDP3 `/multitransport:udp`; it does not request lossy UDP or `TRANSPORT_TYPE_UDP_PREFERRED`. TCP fallback remains. UDP requires server support, UDP reachability, direct TLS (not gateway/proxy), and a server reliable-UDP offer; otherwise FreeRDP stays on TCP. FreeRDP itself marks UDP multitransport experimental.
 
 Client integration notes for FreeRDP3:
 
