@@ -16,14 +16,14 @@ val useDebugSigning = releaseSigning["useDebugSigning"]?.toBoolean() == true
 android {
     namespace = "com.wingrdp.main"
     compileSdk = 34
-    ndkVersion = "26.3.11579264"
+    ndkVersion = "29.0.14206865"
 
     defaultConfig {
         applicationId = "com.wingrdp.main"
         minSdk = 28
         targetSdk = 34
-        versionCode = 29
-        versionName = "1.3.8"
+        versionCode = 30
+        versionName = "1.4.0-pre1"
     }
 
     compileOptions {

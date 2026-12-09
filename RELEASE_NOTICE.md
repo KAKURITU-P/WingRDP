@@ -1,5 +1,26 @@
 ﻿# リリースノート / Release notes
 
+## v1.4.0-pre1 — v1.2.0以降から上書き更新可 / In-place update from v1.2.0 or later（同じ正規鍵 / same release key）
+
+Display と Input の両方を同じバージョンで使ってください。Shizuku は Android 操作モードを使うときだけ必要です。
+Use both APKs from the same release. Shizuku is needed only for Android control mode.
+
+### 日本語
+
+- **プレリリース**: 本バージョンはV1.4.0のプレリリースです。安定版へ上げる前に実機での回帰確認を進めています。
+- **FreeRDP 3.34.2移行**: FreeRDP 2.11.2からFreeRDP 3.34.2へ更新し、FreeRDP3系のセキュリティ・不具合修正を取り込みました。3.33.1より前のFreeRDPに報告された脆弱性への対応を含みます。
+- **ネイティブ構成**: Android NDKを29.0.14206865へ更新。FreeRDP2用ライブラリをFreeRDP3用 `libfreerdp3` / `libfreerdp-client3` / `libwinpr3` に置き換えました。
+- **互換性**: WingRDPのJNI・入力プロトコル・設定バックアップ形式は変更していません。新機能（RDP-UDP等）は含みません。
+- バージョンは `versionCode 30` / `versionName 1.4.0-pre1` です。
+
+### English
+
+- **Pre-release**: This version is a V1.4.0 pre-release. Real-device regression checks are in progress before promoting it to a stable release.
+- **FreeRDP 3.34.2 migration**: Updated FreeRDP from 2.11.2 to 3.34.2, including upstream FreeRDP3 security and bug fixes. Fixes for vulnerabilities reported in FreeRDP versions older than 3.33.1 are included.
+- **Native packaging**: Updated Android NDK to 29.0.14206865. Replaced FreeRDP2 native libraries with FreeRDP3 `libfreerdp3`, `libfreerdp-client3` and `libwinpr3`.
+- **Compatibility**: WingRDP JNI, input protocol and backup JSON format are unchanged. No new features (such as RDP-UDP) are included.
+- Version: `versionCode 30` / `versionName 1.4.0-pre1`.
+
 ## v1.3.8 — v1.2.0以降から上書き更新可 / In-place update from v1.2.0 or later（同じ正規鍵 / same release key）
 
 Display と Input の両方を同じバージョンで使ってください。Shizuku は Android 操作モードを使うときだけ必要です。

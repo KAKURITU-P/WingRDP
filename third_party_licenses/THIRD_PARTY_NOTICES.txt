@@ -1,6 +1,6 @@
 WingRDP Display includes these third-party components:
 
-- FreeRDP 2.11.2 — Apache License 2.0; see FreeRDP-LICENSE.txt.
+- FreeRDP 3.34.2 — Apache License 2.0; see FreeRDP-LICENSE.txt.
 - OpenSSL 1.1.1w — dual OpenSSL and Original SSLeay licenses; see OpenSSL-LICENSE.txt.
 - AndroidX Core KTX 1.13.1, AndroidX AppCompat 1.7.0, AndroidX Security Crypto 1.1.0, and Kotlin runtime — Apache License 2.0. The full Apache License 2.0 text is included in FreeRDP-LICENSE.txt.
 
