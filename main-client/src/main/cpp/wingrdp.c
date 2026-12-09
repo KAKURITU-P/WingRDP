@@ -171,11 +171,11 @@ static void wing_init_wlog(void)
     wLogAppender* appender = WLog_GetLogAppender(root);
     if (!appender)
         return;
-    wLogCallbacks* cb = (wLogCallbacks*)calloc(1, sizeof(wLogCallbacks));
-    if (!cb)
-        return;
-    cb->message = wing_wlog_msg;
-    WLog_ConfigureAppender(appender, "callbacks", (void*)cb);
+    /* WLog_CallbackAppender_Set copies this struct by value. */
+    wLogCallbacks cb;
+    ZeroMemory(&cb, sizeof(cb));
+    cb.message = wing_wlog_msg;
+    WLog_ConfigureAppender(appender, "callbacks", (void*)&cb);
     WLog_SetStringLogLevel(root, "DEBUG");
     WLog_WARN(TAG, "WLog callback appender initialized");
 }
@@ -369,7 +369,7 @@ static UINT wing_cliprdr_send_client_format_list(CliprdrClientContext* cliprdr)
     format.formatId = CF_UNICODETEXT;
     format.formatName = NULL;
     formatList.common.msgType = CB_FORMAT_LIST;
-    formatList.common.msgFlags = CB_RESPONSE_OK;
+    formatList.common.msgFlags = 0;
     formatList.numFormats = 1;
     formatList.formats = &format;
     return cliprdr->ClientFormatList(cliprdr, &formatList);
@@ -823,10 +823,11 @@ static BOOL wing_end_paint(rdpContext* context)
     if (ANativeWindow_lock(c->window, &buf, NULL) != 0)
         return TRUE;
 
+    const UINT32 srcStride = g->stride ? g->stride : width * 4u;
     BYTE* dst = (BYTE*)buf.bits;
     const UINT32 dstStride = (UINT32)buf.stride * 4;
     for (UINT32 y = 0; y < height; y++) {
-        memcpy(dst + (size_t)y * dstStride, src + (size_t)y * width * 4,
+        memcpy(dst + (size_t)y * dstStride, src + (size_t)y * srcStride,
                (size_t)width * 4);
     }
     ANativeWindow_unlockAndPost(c->window);
