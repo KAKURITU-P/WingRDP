@@ -1,5 +1,32 @@
 ﻿# リリースノート / Release notes
 
+## v1.4.0 — v1.2.0以降から上書き更新可 / In-place update from v1.2.0 or later（同じ正規鍵 / same release key）
+
+Display と Input の両方を同じバージョンで使ってください。Shizuku は Android 操作モードを使うときだけ必要です。
+Use both APKs from the same release. Shizuku is needed only for Android control mode.
+
+### 日本語
+
+- **正式リリース**: v1.3.8からのFreeRDP3移行を、音声再生・GFX描画を実機で確認した `v1.4.0` として正式公開します。新機能（RDP-UDP等）は含みません。
+- **FreeRDP 3.34.2移行**: FreeRDP 2.11.2からFreeRDP 3.34.2へ更新し、FreeRDP3系のセキュリティ・不具合修正を取り込みました。3.33.1より前のFreeRDPに報告された脆弱性への対応を含みます。
+- **ネイティブ構成**: Android NDKを26.3.11579264から29.0.14206865へ更新。FreeRDP2用 `libfreerdp2` / `libfreerdp-client2` / `libwinpr2` をFreeRDP3用 `libfreerdp3` / `libfreerdp-client3` / `libwinpr3` に置き換えました。
+- **OpenSL ES音声出力**: リモート音声出力はFreeRDP 3.34.2のOpenSL ES backend（`sys:opensles`）を明示選択します。FreeRDP3のAAudio backendは無効化しています。既存の音声ON/OFF・低帯域（`quality:medium`）設定は維持し、音声形式を絞り込んで無音になる問題を避けます。
+- **FreeRDP3初期化**: FreeRDP3が `PreConnect` 後にchannelを作り直すため `LoadChannels = freerdp_client_load_channels` を設定。`DesktopResize` で `gdi_resize()` を呼び、rdpsnd / cliprdr / RDPGFX、RDPGFX Reset Graphics PDUを安全に処理します。
+- **GFX / 描画**: RDPGFX、MediaCodecによるH.264（接続先が対応・送信する場合）、RemoteFX、Software GDI描画を維持。`DesktopResize`、描画stride、画面リサイズ周りのFreeRDP3移行を修正しました。
+- **クリップボード・入力・互換性**: テキストのみのclipboardを維持。CLIPRDRのformat-list flagを修正。WingRDPのJNI、Inputプロトコル、設定バックアップ（backup JSON）形式はv1.3.8から変更していません。
+- バージョンは `versionCode 34` / `versionName 1.4.0` です。
+
+### English
+
+- **Stable release**: Publishing `v1.4.0` as the stable FreeRDP3 migration release from v1.3.8, with audio playback and GFX rendering verified on a real device. No new features (such as RDP-UDP) are included.
+- **FreeRDP 3.34.2 migration**: Updated FreeRDP from 2.11.2 to 3.34.2, including upstream FreeRDP3 security and bug fixes. Fixes for vulnerabilities reported in FreeRDP versions older than 3.33.1 are included.
+- **Native packaging**: Updated Android NDK from 26.3.11579264 to 29.0.14206865. Replaced FreeRDP2 `libfreerdp2`, `libfreerdp-client2` and `libwinpr2` with FreeRDP3 `libfreerdp3`, `libfreerdp-client3` and `libwinpr3`.
+- **OpenSL ES output**: Remote audio output explicitly selects FreeRDP 3.34.2's OpenSL ES backend (`sys:opensles`); FreeRDP3 AAudio output is disabled. Existing audio on/off and Low bandwidth (`quality:medium`) settings are retained; audio formats are not pinned strictly, avoiding silence on hosts without a matching format.
+- **FreeRDP3 initialization**: Set `LoadChannels = freerdp_client_load_channels` because FreeRDP3 recreates the channel manager after `PreConnect`. `DesktopResize` calls `gdi_resize()`. rdpsnd, cliprdr and RDPGFX are restored, and RDPGFX Reset Graphics PDU is handled safely.
+- **GFX / rendering**: RDPGFX, MediaCodec H.264 (when offered and sent by the server), RemoteFX and Software GDI rendering are retained. `DesktopResize`, rendering-stride and desktop-resize handling were corrected for FreeRDP3.
+- **Clipboard / input / compatibility**: Text-only clipboard remains. CLIPRDR format-list flags are corrected. WingRDP JNI, input protocol and backup JSON format are unchanged from v1.3.8.
+- Version: `versionCode 34` / `versionName 1.4.0`.
+
 ## v1.4.0-pre4 — v1.2.0以降から上書き更新可 / In-place update from v1.2.0 or later（同じ正規鍵 / same release key）
 
 Display と Input の両方を同じバージョンで使ってください。Shizuku は Android 操作モードを使うときだけ必要です。
