@@ -177,7 +177,13 @@
     <string name="certificate_confirm_label">Enter the SHA-256 you verified on the server</string>
     <string name="certificate_confirm_hint">Paste the SHA-256 fingerprint (colons are allowed)</string>
     <string name="certificate_confirm_matches">The fingerprint matches the certificate shown above.</string>
+    <string name="certificate_confirm_matches_manual">Matches the displayed value. This was copied from this dialog, so it is manual trust, not independent verification.</string>
     <string name="certificate_confirm_mismatch">The fingerprint does not match the certificate shown above.</string>
+    <string name="certificate_vpn_ack">I am using a trusted network such as a VPN and understand the risk of trusting a certificate I have not verified</string>
+    <string name="certificate_vpn_warning">Using a VPN does not prove that this certificate is authentic. Copying the fingerprint shown here is not an independent check; it only copies the value this dialog already displays.</string>
+    <string name="certificate_copy_fingerprint">Copy displayed SHA-256</string>
+    <string name="certificate_copied">SHA-256 copied. Paste it into the field below.</string>
+    <string name="certificate_accept_manual">Trust without independent verification · Connect</string>
     <string name="certificate_cannot_trust">This certificate cannot be trusted from this screen. Check the server name, validity period, or connection mode and try again.</string>
     <string name="certificate_change_title">Server certificate changed</string>
     <string name="certificate_review_title">Review server certificate</string>

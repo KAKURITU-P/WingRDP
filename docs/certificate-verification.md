@@ -96,6 +96,30 @@ These are layout changes only. The exact entered-fingerprint check, the
 disabled approve button, the hard rejections and the save-after-success rule
 are unchanged.
 
+## Manual trust option (VPN / IP connections)
+
+For connections where the certificate names the Windows computer but the user
+reaches it through an IP address, VPN or alias, the review dialog offers an
+optional manual-trust path in addition to independent verification:
+
+- A checkbox acknowledges: "I am using a trusted network such as a VPN and
+  understand the risk of trusting a certificate I have not verified."
+- The checkbox starts unchecked for every new dialog and is never persisted.
+- The "Copy displayed SHA-256" action stays disabled until the checkbox is
+  checked. It writes the value to the clipboard only; it never fills the input.
+- The user must paste the value into the confirmation field manually. The
+  Connect button still requires an exact match and is never enabled
+  automatically.
+- Once the copy action is used, the match status and the button label say that
+  this is manual trust, not independent verification.
+- The dialog states that using a VPN does not prove the certificate is
+  authentic, and that copying the displayed value is not an independent check.
+
+Hard rejections are unchanged: expired, not-yet-valid, unknown validity,
+unparsed, endpoint mismatch, redirect, gateway and legacy connections cannot be
+approved even after the checkbox is checked. Trust is still endpoint scoped and
+is saved only after the connection succeeds.
+
 ## Storage and preset relationship
 
 Trust lives in the app-private `wingrdp_certificate_trust` preferences as a

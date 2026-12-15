@@ -33,6 +33,7 @@ import android.view.WindowInsetsController
 import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.widget.Button
+import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -1400,6 +1401,64 @@ class MainActivity : AppCompatActivity(), InputServer.Listener, FreerdpSession.L
         } else {
             null
         }
+        // Manual trust is never conflated with independent verification. The
+        // state is local to this dialog instance, so it resets on every open.
+        val manualTrust = CertificateManualTrust(review)
+        var positiveButton: Button? = null
+        val vpnAck = if (review.canTrust) CheckBox(this).apply {
+            text = getString(R.string.certificate_vpn_ack)
+            textSize = 13f
+            setTextColor(ContextCompat.getColor(this@MainActivity, R.color.text_primary))
+            setPadding(0, dp(10), 0, 0)
+            isChecked = false
+        } else {
+            null
+        }
+        fun renderMatch() {
+            val value = input?.text?.toString().orEmpty()
+            val match = manualTrust.matchFor(value)
+            positiveButton?.isEnabled = match != CertificateManualTrust.Match.NONE
+            matchStatus?.text = when {
+                value.isBlank() -> ""
+                match == CertificateManualTrust.Match.MANUAL ->
+                    getString(R.string.certificate_confirm_matches_manual)
+                match == CertificateManualTrust.Match.INDEPENDENT ->
+                    getString(R.string.certificate_confirm_matches)
+                else -> getString(R.string.certificate_confirm_mismatch)
+            }
+            matchStatus?.setTextColor(
+                ContextCompat.getColor(
+                    this@MainActivity,
+                    if (match == CertificateManualTrust.Match.NONE) R.color.error
+                    else R.color.success,
+                ),
+            )
+        }
+        val copyAction = if (review.canTrust) Button(this).apply {
+            text = getString(R.string.certificate_copy_fingerprint)
+            textSize = 13f
+            isEnabled = false
+            minHeight = 0
+            minimumHeight = 0
+            setPadding(dp(12), dp(6), dp(12), dp(6))
+            setOnClickListener {
+                val fingerprint = manualTrust.copyFingerprint() ?: return@setOnClickListener
+                clipboardManager.setPrimaryClip(ClipData.newPlainText("SHA-256", fingerprint))
+                positiveButton?.text = getString(
+                    if (manualTrust.copiedFromDialog) R.string.certificate_accept_manual
+                    else R.string.certificate_accept,
+                )
+                Toast.makeText(this@MainActivity, R.string.certificate_copied, Toast.LENGTH_SHORT)
+                    .show()
+                renderMatch()
+            }
+        } else {
+            null
+        }
+        vpnAck?.setOnCheckedChangeListener { _, checked ->
+            manualTrust.setAcknowledged(checked)
+            copyAction?.isEnabled = checked
+        }
 
         val details = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         fun detailColumn(label: String, value: String): LinearLayout =
@@ -1519,6 +1578,16 @@ class MainActivity : AppCompatActivity(), InputServer.Listener, FreerdpSession.L
                     ),
                 )
             }
+            if (vpnAck != null && copyAction != null) {
+                addView(vpnAck)
+                addView(
+                    certificateText(
+                        getString(R.string.certificate_vpn_warning),
+                        top = 4, sizeSp = 12f, colorRes = R.color.text_muted,
+                    ),
+                )
+                addView(copyAction)
+            }
             if (input != null && matchStatus != null) {
                 addView(certificateText(getString(R.string.certificate_confirm_label), top = 12, sizeSp = 13f))
                 addView(input)
@@ -1562,8 +1631,8 @@ class MainActivity : AppCompatActivity(), InputServer.Listener, FreerdpSession.L
         dialog.show()
         fitCertificateDialog(dialog, scroll, input)
         if (input != null && matchStatus != null) {
-            val positive = dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE)
-            positive?.isEnabled = false
+            positiveButton = dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE)
+            positiveButton?.isEnabled = false
             input.addTextChangedListener(object : TextWatcher {
                 override fun beforeTextChanged(
                     text: CharSequence?,
@@ -1580,20 +1649,7 @@ class MainActivity : AppCompatActivity(), InputServer.Listener, FreerdpSession.L
                 ) = Unit
 
                 override fun afterTextChanged(text: Editable?) {
-                    val value = text?.toString().orEmpty()
-                    val matches = review.confirmsFingerprint(value)
-                    positive?.isEnabled = matches
-                    matchStatus.text = when {
-                        value.isBlank() -> ""
-                        matches -> getString(R.string.certificate_confirm_matches)
-                        else -> getString(R.string.certificate_confirm_mismatch)
-                    }
-                    matchStatus.setTextColor(
-                        ContextCompat.getColor(
-                            this@MainActivity,
-                            if (matches) R.color.success else R.color.error,
-                        ),
-                    )
+                    renderMatch()
                 }
             })
         }
