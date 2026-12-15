@@ -37,4 +37,11 @@ internal object CertificateDialogBounds {
         val reserved = (RESERVED_DP * density).toInt()
         return (frameHeight - reserved).coerceIn(1, frameHeight)
     }
+
+    /**
+     * Landscape keeps the secondary certificate details folded unless the
+     * certificate cannot be trusted, in which case the reasons must be visible.
+     */
+    fun detailsExpandedByDefault(canTrust: Boolean, landscape: Boolean): Boolean =
+        !canTrust || !landscape
 }

@@ -1,6 +1,7 @@
 package com.wingrdp.main
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -57,5 +58,13 @@ class CertificateDialogBoundsTest {
             val scroll = CertificateDialogBounds.scroll(height, 2.75f)
             assertTrue("height=$height scroll=$scroll", scroll in 1..height)
         }
+    }
+
+    @Test
+    fun detailsStartFoldedOnlyForTrustableLandscapeCertificates() {
+        assertFalse(CertificateDialogBounds.detailsExpandedByDefault(canTrust = true, landscape = true))
+        assertTrue(CertificateDialogBounds.detailsExpandedByDefault(canTrust = true, landscape = false))
+        assertTrue(CertificateDialogBounds.detailsExpandedByDefault(canTrust = false, landscape = true))
+        assertTrue(CertificateDialogBounds.detailsExpandedByDefault(canTrust = false, landscape = false))
     }
 }

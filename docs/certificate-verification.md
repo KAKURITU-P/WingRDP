@@ -73,6 +73,15 @@ the full display:
 - Certificate details, the name-mismatch warning, the SHA-256 input and the
   live match status live inside a `BoundedScrollView` whose height reserves
   space for the title and button panel.
+- The content uses `20dp` horizontal padding, matching the SWingRDP review
+  dialog, and a compact vertical rhythm (2-12dp). The fingerprint is shown in
+  a selectable monospace value.
+- Secondary details are collapsible. They start folded in landscape when the
+  certificate can be trusted, and expanded otherwise (portrait, or any
+  non-trustable certificate so the reasons stay visible). In landscape the
+  subject/issuer and validity pairs are arranged in two columns.
+- The scroll view has a small vertical padding and `clipToPadding=false`, so
+  text is not clipped at the top or bottom edge.
 - Approve and Cancel/Close belong to the AlertDialog button panel outside the
   scroll area, so they stay reachable while the content scrolls.
 - `SOFT_INPUT_ADJUST_RESIZE` and a global-layout listener recompute the bounds

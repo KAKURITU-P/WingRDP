@@ -164,6 +164,12 @@
     <string name="certificate_issuer">発行者: %1$s</string>
     <string name="certificate_valid_from">有効期間の開始: %1$s</string>
     <string name="certificate_valid_until">有効期間の終了: %1$s</string>
+    <string name="certificate_subject_label">主体</string>
+    <string name="certificate_issuer_label">発行者</string>
+    <string name="certificate_valid_from_label">有効期間開始</string>
+    <string name="certificate_valid_until_label">有効期間終了</string>
+    <string name="certificate_details_show">証明書の詳細  ▸</string>
+    <string name="certificate_details_hide">証明書の詳細  ▾</string>
     <string name="certificate_reasons_label">検証できなかった理由</string>
     <string name="certificate_previous_label">登録済みのSHA-256</string>
     <string name="certificate_verify_hint">SHA-256フィンガープリントを、別の信頼できる経路（サーバー上での確認など）で照合してください。完全に一致した場合だけ、下欄へ入力してください。ここに証明書が表示されていても、正当性が確認されたわけではありません。</string>

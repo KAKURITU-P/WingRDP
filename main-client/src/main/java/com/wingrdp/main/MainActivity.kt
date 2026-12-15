@@ -1383,41 +1383,8 @@ class MainActivity : AppCompatActivity(), InputServer.Listener, FreerdpSession.L
         val offered = review.normalizedFingerprint.ifEmpty {
             getString(R.string.certificate_unknown)
         }
-        val header = buildString {
-            append(getString(R.string.certificate_endpoint, review.endpoint()))
-            append("\n\n")
-            append(getString(R.string.certificate_fingerprint_label)).append('\n')
-            append(offered)
-        }
-        val footer = buildString {
-            append(getString(R.string.certificate_subject, review.subject.ifEmpty { getString(R.string.certificate_unknown) }))
-            append('\n')
-            append(getString(R.string.certificate_issuer, review.issuer.ifEmpty { getString(R.string.certificate_unknown) }))
-            append("\n\n")
-            append(getString(R.string.certificate_valid_from, review.notBefore.ifEmpty { getString(R.string.certificate_unknown) }))
-            append('\n')
-            append(getString(R.string.certificate_valid_until, review.notAfter.ifEmpty { getString(R.string.certificate_unknown) }))
-            if (reasons.isNotEmpty()) {
-                append("\n\n")
-                append(getString(R.string.certificate_reasons_label)).append('\n')
-                reasons.forEach { append("• ").append(it).append('\n') }
-            }
-            if (changed) {
-                append('\n')
-                append(getString(R.string.certificate_previous_label)).append('\n')
-                append(previous?.fingerprint ?: getString(R.string.certificate_unknown))
-                append('\n')
-            } else if (previous != null) {
-                append('\n')
-                append(getString(R.string.certificate_matches_saved)).append('\n')
-            }
-            append('\n')
-            if (review.canTrust) {
-                append(getString(R.string.certificate_verify_hint))
-            } else {
-                append(getString(R.string.certificate_cannot_trust))
-            }
-        }
+        val landscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        val unknown = getString(R.string.certificate_unknown)
         val input = if (review.canTrust) EditText(this).apply {
             hint = getString(R.string.certificate_confirm_hint)
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
@@ -1428,32 +1395,150 @@ class MainActivity : AppCompatActivity(), InputServer.Listener, FreerdpSession.L
             null
         }
         val matchStatus = if (review.canTrust) TextView(this).apply {
-            textSize = 13f
-            setPadding(0, dp(4), 0, 0)
+            textSize = 12f
+            setPadding(0, dp(2), 0, 0)
         } else {
             null
         }
+
+        val details = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        fun detailColumn(label: String, value: String): LinearLayout =
+            LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                addView(certificateText(label, sizeSp = 12f, colorRes = R.color.text_hint))
+                addView(certificateText(value, sizeSp = 13f))
+            }
+        fun detailPair(
+            leftLabel: String,
+            leftValue: String,
+            rightLabel: String,
+            rightValue: String,
+        ) {
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                setPadding(0, dp(6), 0, 0)
+            }
+            row.addView(
+                detailColumn(leftLabel, leftValue),
+                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f),
+            )
+            row.addView(
+                detailColumn(rightLabel, rightValue),
+                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    marginStart = dp(12)
+                },
+            )
+            details.addView(row)
+        }
+        val subject = review.subject.ifEmpty { unknown }
+        val issuer = review.issuer.ifEmpty { unknown }
+        val notBefore = review.notBefore.ifEmpty { unknown }
+        val notAfter = review.notAfter.ifEmpty { unknown }
+        if (landscape) {
+            detailPair(
+                getString(R.string.certificate_subject_label), subject,
+                getString(R.string.certificate_issuer_label), issuer,
+            )
+            detailPair(
+                getString(R.string.certificate_valid_from_label), notBefore,
+                getString(R.string.certificate_valid_until_label), notAfter,
+            )
+        } else {
+            details.addView(detailColumn(getString(R.string.certificate_subject_label), subject))
+            details.addView(detailColumn(getString(R.string.certificate_issuer_label), issuer))
+            details.addView(detailColumn(getString(R.string.certificate_valid_from_label), notBefore))
+            details.addView(detailColumn(getString(R.string.certificate_valid_until_label), notAfter))
+        }
+        if (reasons.isNotEmpty()) {
+            details.addView(
+                certificateText(
+                    getString(R.string.certificate_reasons_label),
+                    top = 8, sizeSp = 12f, colorRes = R.color.text_hint,
+                ),
+            )
+            reasons.forEach {
+                details.addView(certificateText("• $it", sizeSp = 13f))
+            }
+        }
+        if (changed) {
+            details.addView(
+                certificateText(
+                    getString(R.string.certificate_previous_label),
+                    top = 8, sizeSp = 12f, colorRes = R.color.text_hint,
+                ),
+            )
+            details.addView(
+                certificateText(
+                    previous?.fingerprint ?: unknown,
+                    selectable = true, monospace = true, sizeSp = 13f,
+                ),
+            )
+        } else if (previous != null) {
+            details.addView(certificateText(getString(R.string.certificate_matches_saved), top = 8, sizeSp = 13f))
+        }
+
+        var detailsExpanded = CertificateDialogBounds.detailsExpandedByDefault(
+            review.canTrust, landscape,
+        )
+        val detailsToggle = TextView(this).apply {
+            textSize = 13f
+            setTextColor(ContextCompat.getColor(this@MainActivity, R.color.accent))
+            setPadding(0, dp(12), 0, 0)
+            isClickable = true
+            text = getString(
+                if (detailsExpanded) R.string.certificate_details_hide
+                else R.string.certificate_details_show,
+            )
+            setOnClickListener {
+                detailsExpanded = !detailsExpanded
+                details.visibility = if (detailsExpanded) View.VISIBLE else View.GONE
+                text = getString(
+                    if (detailsExpanded) R.string.certificate_details_hide
+                    else R.string.certificate_details_show,
+                )
+            }
+        }
+        details.visibility = if (detailsExpanded) View.VISIBLE else View.GONE
+
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(0, dp(4), 0, dp(4))
-            addView(certificateText(header, selectable = true))
+            setPadding(dp(20), dp(12), dp(20), dp(12))
+            addView(
+                certificateText(
+                    getString(R.string.certificate_endpoint, review.endpoint()),
+                    sizeSp = 15f, colorRes = R.color.text_strong,
+                ),
+            )
+            addView(certificateText(getString(R.string.certificate_fingerprint_label), top = 8, sizeSp = 12f, colorRes = R.color.text_hint))
+            addView(certificateText(offered, selectable = true, monospace = true, sizeSp = 13f))
             if (review.hostnameMismatch) {
                 addView(
                     certificateText(
                         getString(R.string.certificate_name_mismatch_hint),
-                        top = 8,
-                        colorRes = R.color.error,
+                        top = 8, sizeSp = 13f, colorRes = R.color.error,
                     ),
                 )
             }
             if (input != null && matchStatus != null) {
-                addView(certificateText(getString(R.string.certificate_confirm_label), top = 12))
+                addView(certificateText(getString(R.string.certificate_confirm_label), top = 12, sizeSp = 13f))
                 addView(input)
                 addView(matchStatus)
             }
-            addView(certificateText(footer, selectable = true, top = 12))
+            addView(detailsToggle)
+            addView(details)
+            addView(
+                certificateText(
+                    if (review.canTrust) getString(R.string.certificate_verify_hint)
+                    else getString(R.string.certificate_cannot_trust),
+                    top = 10, sizeSp = 12f, colorRes = R.color.text_muted,
+                ),
+            )
         }
-        val scroll = BoundedScrollView(this).apply { addView(content) }
+        val scroll = BoundedScrollView(this).apply {
+            addView(content)
+            clipToPadding = false
+            setPadding(0, dp(2), 0, dp(2))
+        }
         val builder = AlertDialog.Builder(this)
             .setTitle(
                 if (changed) R.string.certificate_change_title
@@ -1566,11 +1651,14 @@ class MainActivity : AppCompatActivity(), InputServer.Listener, FreerdpSession.L
         selectable: Boolean = false,
         top: Int = 0,
         colorRes: Int = R.color.text_primary,
+        sizeSp: Float = 14f,
+        monospace: Boolean = false,
     ): TextView = TextView(this).apply {
         text = value
-        textSize = 14f
+        textSize = sizeSp
         setTextColor(ContextCompat.getColor(this@MainActivity, colorRes))
         setPadding(0, dp(top), 0, 0)
+        if (monospace) typeface = Typeface.MONOSPACE
         if (selectable) setTextIsSelectable(true)
     }
 
