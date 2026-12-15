@@ -28,8 +28,8 @@ android {
         applicationId = "com.wingrdp.main"
         minSdk = 28
         targetSdk = 34
-        versionCode = 38
-        versionName = "1.5.1"
+        versionCode = 39
+        versionName = "1.5.2"
     }
 
     compileOptions {
