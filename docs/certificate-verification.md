@@ -23,7 +23,7 @@ the server certificate in PEM form and applies this policy:
 | Condition | Result |
 | --- | --- |
 | Callback host/port differs from the requested server/port | Reject |
-| Certificate name does not match the server (OpenSSL `X509_check_host` / `X509_check_ip_asc`, or FreeRDP's mismatch flag) | Reject |
+| Certificate name does not match the server (OpenSSL `X509_check_host` / `X509_check_ip_asc`, or FreeRDP's mismatch flag) | Reject unless the exact SHA-256 is entered by the user; the mismatch stays visible |
 | Certificate is expired, not yet valid, or its validity cannot be read | Reject |
 | Redirected, gateway, or legacy-security connection | Reject |
 | Certificate cannot be parsed | Reject |
@@ -37,9 +37,15 @@ session only. WingRDP never writes FreeRDP's `known_hosts` file.
 
 - **PKI first.** System-trusted certificates are never pinned and never prompt.
 - **Explicit exception second.** A SHA-256 exception is only offered for a
-  certificate whose name matches and whose validity period is current. The user
-  must compare the fingerprint through a separate trusted channel; the dialog
-  says that displaying a certificate is not proof of identity.
+  certificate whose validity period is current and whose endpoint matches the
+  request. A name mismatch is allowed but is never hidden: it is explained as a
+  normal consequence of IP, VPN or alias connections, and the user must type or
+  paste the SHA-256 obtained through a separate trusted channel. The displayed
+  fingerprint is never copied into that field automatically. The dialog says
+  that displaying a certificate is not proof of identity.
+- **Independent confirmation required.** The trust button stays disabled until
+  the normalized entered fingerprint exactly equals the offered fingerprint.
+  The same check is repeated before the retry is started.
 - **Endpoint scoped.** Exceptions are stored for a normalized `host:port`, not
   for a connection preset. Editing or deleting a preset cannot move an exception
   to another server, and two presets may reuse one exception.
@@ -139,9 +145,10 @@ WingRDP native source:
   replacement, deletion, invalid input, write failure, malformed JSON, ignored
   malformed entries, conflicting duplicate pins and encode/decode round trips.
 - `CertificateRejectionTest` covers which failures may be explicitly pinned
-  (untrusted chain only) and which may not (hostname mismatch, expired, not yet
-  valid, unknown validity, redirect/gateway/legacy, endpoint mismatch,
-  unparsed), plus change detection and endpoint formatting.
+  (untrusted chain, hostname mismatch, or both) and which may not (expired, not
+  yet valid, unknown validity, redirect/gateway/legacy, endpoint mismatch,
+  unparsed), plus exact fingerprint confirmation, change detection and endpoint
+  formatting.
 
 Build verification:
 

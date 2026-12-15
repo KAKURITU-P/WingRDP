@@ -17,6 +17,9 @@ import android.hardware.display.DisplayManager
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.text.Editable
+import android.text.InputType
+import android.text.TextWatcher
 import android.text.format.DateFormat
 import android.util.Log
 import android.view.Display
@@ -1390,6 +1393,10 @@ class MainActivity : AppCompatActivity(), InputServer.Listener, FreerdpSession.L
             append("\n\n")
             append(getString(R.string.certificate_reasons_label)).append('\n')
             reasons.forEach { append("• ").append(it).append('\n') }
+            if (review.hostnameMismatch) {
+                append('\n')
+                append(getString(R.string.certificate_name_mismatch_hint)).append('\n')
+            }
             if (changed) {
                 append('\n')
                 append(getString(R.string.certificate_previous_label)).append('\n')
@@ -1406,6 +1413,20 @@ class MainActivity : AppCompatActivity(), InputServer.Listener, FreerdpSession.L
                 append(getString(R.string.certificate_cannot_trust))
             }
         }
+        val input = if (review.canTrust) EditText(this).apply {
+            hint = getString(R.string.certificate_confirm_hint)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            setSingleLine(false)
+            // Intentionally empty: the displayed fingerprint is never filled in.
+        } else {
+            null
+        }
+        val matchStatus = if (review.canTrust) TextView(this).apply {
+            textSize = 13f
+            setPadding(0, dp(4), 0, 0)
+        } else {
+            null
+        }
         val builder = AlertDialog.Builder(this)
             .setTitle(
                 if (changed) R.string.certificate_change_title
@@ -1416,9 +1437,21 @@ class MainActivity : AppCompatActivity(), InputServer.Listener, FreerdpSession.L
                 clearCertificateReview(review)
             }
             .setOnCancelListener { clearCertificateReview(review) }
-        if (review.canTrust) {
+        if (input != null && matchStatus != null) {
+            val panel = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(0, dp(8), 0, 0)
+                addView(TextView(this@MainActivity).apply {
+                    text = getString(R.string.certificate_confirm_label)
+                    textSize = 14f
+                    setTextColor(ContextCompat.getColor(this@MainActivity, R.color.text_primary))
+                })
+                addView(input)
+                addView(matchStatus)
+            }
+            builder.setView(panel)
             builder.setPositiveButton(R.string.certificate_accept) { _, _ ->
-                approveCertificate(review)
+                approveCertificate(review, input.text.toString())
             }
         }
         val dialog = builder.create()
@@ -1428,6 +1461,42 @@ class MainActivity : AppCompatActivity(), InputServer.Listener, FreerdpSession.L
         }
         dialog.show()
         dialog.findViewById<TextView>(android.R.id.message)?.setTextIsSelectable(true)
+        if (input != null && matchStatus != null) {
+            val positive = dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE)
+            positive?.isEnabled = false
+            input.addTextChangedListener(object : TextWatcher {
+                override fun beforeTextChanged(
+                    text: CharSequence?,
+                    start: Int,
+                    count: Int,
+                    after: Int,
+                ) = Unit
+
+                override fun onTextChanged(
+                    text: CharSequence?,
+                    start: Int,
+                    before: Int,
+                    count: Int,
+                ) = Unit
+
+                override fun afterTextChanged(text: Editable?) {
+                    val value = text?.toString().orEmpty()
+                    val matches = review.confirmsFingerprint(value)
+                    positive?.isEnabled = matches
+                    matchStatus.text = when {
+                        value.isBlank() -> ""
+                        matches -> getString(R.string.certificate_confirm_matches)
+                        else -> getString(R.string.certificate_confirm_mismatch)
+                    }
+                    matchStatus.setTextColor(
+                        ContextCompat.getColor(
+                            this@MainActivity,
+                            if (matches) R.color.success else R.color.error,
+                        ),
+                    )
+                }
+            })
+        }
     }
 
     private fun certificateReasonLabels(review: CertificateRejection): List<String> {
@@ -1447,9 +1516,11 @@ class MainActivity : AppCompatActivity(), InputServer.Listener, FreerdpSession.L
         return labels
     }
 
-    private fun approveCertificate(review: CertificateRejection) {
+    private fun approveCertificate(review: CertificateRejection, enteredFingerprint: String) {
+        // The button is disabled until these match; check again before acting.
+        if (!review.canTrust || !review.confirmsFingerprint(enteredFingerprint)) return
         val spec = lastConnectionSpec
-        if (!review.canTrust || review.normalizedFingerprint.isEmpty() || spec == null ||
+        if (spec == null ||
             CertificateTrust.normalizeHost(spec.host) != CertificateTrust.normalizeHost(review.host) ||
             spec.port != review.port
         ) {

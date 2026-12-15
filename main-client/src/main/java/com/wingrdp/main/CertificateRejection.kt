@@ -4,9 +4,11 @@ package com.wingrdp.main
  * Details of a server certificate that FreeRDP could not verify.
  *
  * The native callback fills this from the certificate itself, not from user
- * input. [canTrust] deliberately refuses to turn a pin into a blanket bypass:
- * a name mismatch, an invalid validity period, or a redirected/gateway
- * connection can never be approved by pinning the offered certificate.
+ * input. [canTrust] still refuses to turn a pin into a blanket bypass: an
+ * invalid validity period or a redirected/gateway connection can never be
+ * approved by pinning. A name mismatch may be approved only after the user
+ * confirms the exact SHA-256 through a separate trusted channel, because IP,
+ * VPN and alias connections commonly present a certificate for another name.
  */
 data class CertificateRejection(
     val host: String,
@@ -34,11 +36,22 @@ data class CertificateRejection(
     val timeInvalid: Boolean get() = has(REASON_TIME_INVALID)
     val unverifiedChain: Boolean get() = has(REASON_UNVERIFIED)
 
-    /** True only when this exact endpoint and certificate may be confirmed. */
+    /**
+     * True when this exact endpoint and certificate may be confirmed after an
+     * explicit fingerprint comparison. A name mismatch is allowed here, but it
+     * is never hidden: the UI keeps showing the warning and requires the user to
+     * enter the offered SHA-256 instead of accepting the displayed value.
+     */
     val canTrust: Boolean
         get() = normalizedFingerprint.isNotEmpty() &&
-            !hostnameMismatch && !expired && !notYetValid && !endpointMismatch &&
+            !expired && !notYetValid && !endpointMismatch &&
             !redirected && !gateway && !legacy && !unparsed && !timeInvalid
+
+    /** True only when [input] is the exact offered SHA-256 (separators allowed). */
+    fun confirmsFingerprint(input: String): Boolean {
+        val normalized = CertificateTrust.normalizeFingerprint(input) ?: return false
+        return normalizedFingerprint.isNotEmpty() && normalized == normalizedFingerprint
+    }
 
     fun changedFrom(previousFingerprint: String?): Boolean {
         val previous = previousFingerprint

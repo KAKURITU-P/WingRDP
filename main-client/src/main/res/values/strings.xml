@@ -166,7 +166,12 @@
     <string name="certificate_valid_until">Valid until: %1$s</string>
     <string name="certificate_reasons_label">Why it was not verified</string>
     <string name="certificate_previous_label">Previously saved SHA-256</string>
-    <string name="certificate_verify_hint">Compare the SHA-256 fingerprint with the server through a separate trusted channel (for example, on the server itself). Continue only if they match exactly. Showing a certificate here does not prove that it is genuine.</string>
+    <string name="certificate_verify_hint">Compare the SHA-256 fingerprint with the server through a separate trusted channel (for example, on the server itself). Enter it below only if it matches exactly. Showing a certificate here does not prove that it is genuine.</string>
+    <string name="certificate_name_mismatch_hint">The certificate name does not match the server. This warning also appears when connecting through an IP address, VPN, or alias. Trust it for this server only if the SHA-256 fingerprint matches the one you verified on the server itself.</string>
+    <string name="certificate_confirm_label">Enter the SHA-256 you verified on the server</string>
+    <string name="certificate_confirm_hint">Paste the SHA-256 fingerprint (colons are allowed)</string>
+    <string name="certificate_confirm_matches">The fingerprint matches the certificate shown above.</string>
+    <string name="certificate_confirm_mismatch">The fingerprint does not match the certificate shown above.</string>
     <string name="certificate_cannot_trust">This certificate cannot be trusted from this screen. Check the server name, validity period, or connection mode and try again.</string>
     <string name="certificate_change_title">Server certificate changed</string>
     <string name="certificate_review_title">Review server certificate</string>

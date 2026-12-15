@@ -1150,10 +1150,15 @@ static int wing_verify_x509_cert(freerdp* instance, const BYTE* data, size_t len
     if (pinConfigured && !pinMatches)
         reasons |= CERT_REJECT_PIN_MISMATCH;
 
-    const int hardReject = CERT_REJECT_HOST_MISMATCH | CERT_REJECT_EXPIRED |
-        CERT_REJECT_NOT_YET_VALID | CERT_REJECT_ENDPOINT_MISMATCH |
-        CERT_REJECT_REDIRECT | CERT_REJECT_GATEWAY | CERT_REJECT_LEGACY |
-        CERT_REJECT_UNPARSED | CERT_REJECT_TIME_INVALID;
+    /* A name mismatch is not a hard reject: IP, VPN and alias endpoints often
+     * present a certificate for the machine name. The exact SHA-256 pin still
+     * has to match, and the UI requires an independent fingerprint comparison.
+     * Expiry, endpoint mismatch, redirects, gateways, legacy security and
+     * unreadable certificates remain hard rejections. */
+    const int hardReject = CERT_REJECT_EXPIRED | CERT_REJECT_NOT_YET_VALID |
+        CERT_REJECT_ENDPOINT_MISMATCH | CERT_REJECT_REDIRECT |
+        CERT_REJECT_GATEWAY | CERT_REJECT_LEGACY | CERT_REJECT_UNPARSED |
+        CERT_REJECT_TIME_INVALID;
     if (pinMatches && (reasons & hardReject) == 0) {
         c->certificateExceptionUsed = TRUE;
         LOGI("certificate accepted for this session by explicit endpoint pin (%s:%u)",
