@@ -166,7 +166,12 @@
     <string name="certificate_valid_until">有効期間の終了: %1$s</string>
     <string name="certificate_reasons_label">検証できなかった理由</string>
     <string name="certificate_previous_label">登録済みのSHA-256</string>
-    <string name="certificate_verify_hint">SHA-256フィンガープリントを、別の信頼できる経路（サーバー上での確認など）で照合してください。完全に一致した場合だけ続行してください。ここに証明書が表示されていても、正当性が確認されたわけではありません。</string>
+    <string name="certificate_verify_hint">SHA-256フィンガープリントを、別の信頼できる経路（サーバー上での確認など）で照合してください。完全に一致した場合だけ、下欄へ入力してください。ここに証明書が表示されていても、正当性が確認されたわけではありません。</string>
+    <string name="certificate_name_mismatch_hint">証明書の名前が接続先と一致しません。IPアドレスやVPN経由で接続する場合にも、この警告が表示されることがあります。接続先のサーバーで確認したSHA-256指紋と一致する場合に限り、この接続先の証明書として信頼できます。</string>
+    <string name="certificate_confirm_label">サーバーで確認したSHA-256を入力</string>
+    <string name="certificate_confirm_hint">SHA-256指紋を貼り付け（コロン可）</string>
+    <string name="certificate_confirm_matches">表示中の証明書の指紋と一致しています。</string>
+    <string name="certificate_confirm_mismatch">表示中の証明書の指紋と一致しません。</string>
     <string name="certificate_cannot_trust">この画面からこの証明書を信頼することはできません。サーバー名、有効期間、接続方式を確認してから再試行してください。</string>
     <string name="certificate_change_title">サーバー証明書が変更されました</string>
     <string name="certificate_review_title">サーバー証明書を確認</string>

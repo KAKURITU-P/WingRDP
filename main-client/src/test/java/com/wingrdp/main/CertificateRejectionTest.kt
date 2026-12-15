@@ -34,10 +34,53 @@ class CertificateRejectionTest {
     }
 
     @Test
-    fun hostnameMismatchIsNeverBypassedByAPin() {
+    fun hostnameMismatchCanBePinnedAfterExplicitReview() {
         val review = rejection(CertificateRejection.REASON_HOST_MISMATCH)
         assertTrue(review.hostnameMismatch)
-        assertFalse(review.canTrust)
+        assertTrue(review.canTrust)
+    }
+
+    @Test
+    fun selfSignedCertificateWithHostnameMismatchCanBePinned() {
+        val review = rejection(
+            CertificateRejection.REASON_HOST_MISMATCH or
+                CertificateRejection.REASON_UNVERIFIED,
+        )
+        assertTrue(review.hostnameMismatch)
+        assertTrue(review.unverifiedChain)
+        assertTrue(review.canTrust)
+    }
+
+    @Test
+    fun hostnameMismatchDoesNotOverrideExpiryOrOtherHardFailures() {
+        assertFalse(
+            rejection(
+                CertificateRejection.REASON_HOST_MISMATCH or
+                    CertificateRejection.REASON_EXPIRED,
+            ).canTrust,
+        )
+        assertFalse(
+            rejection(
+                CertificateRejection.REASON_HOST_MISMATCH or
+                    CertificateRejection.REASON_ENDPOINT_MISMATCH,
+            ).canTrust,
+        )
+        assertFalse(
+            rejection(
+                CertificateRejection.REASON_HOST_MISMATCH or
+                    CertificateRejection.REASON_REDIRECT,
+            ).canTrust,
+        )
+    }
+
+    @Test
+    fun onlyTheExactEnteredFingerprintConfirmsTheCertificate() {
+        val review = rejection(CertificateRejection.REASON_HOST_MISMATCH)
+        assertTrue(review.confirmsFingerprint(pin))
+        assertTrue(review.confirmsFingerprint(pin.uppercase().chunked(2).joinToString(":")))
+        assertFalse(review.confirmsFingerprint(""))
+        assertFalse(review.confirmsFingerprint("not-a-fingerprint"))
+        assertFalse(review.confirmsFingerprint(otherPin))
     }
 
     @Test
