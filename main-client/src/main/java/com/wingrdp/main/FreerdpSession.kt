@@ -25,10 +25,19 @@ class FreerdpSession(
     val audioPlayback: Boolean,
     val audioQuality: Int,
     val rdpUdpEnabled: Boolean,
+    /** Endpoint-scoped SHA-256 approved for this exact host and port, if any. */
+    val trustedFingerprint: String? = null,
 ) {
     interface Listener {
-        fun onConnected()
+        fun onConnected(certificateExceptionUsed: Boolean)
         fun onDisconnected(reason: String)
+
+        /**
+         * FreeRDP could not verify the server certificate. The connection is
+         * already being torn down; nothing is trusted until the user reviews
+         * this and a later connection succeeds.
+         */
+        fun onCertificateRejected(rejection: CertificateRejection) {}
 
         /** Text copied on the remote session, to be applied to the Android clipboard. */
         fun onRemoteClipboard(text: String) {}
@@ -49,8 +58,16 @@ class FreerdpSession(
     var isConnected = false
         private set
 
+    @Volatile
+    var lastCertificateRejection: CertificateRejection? = null
+        private set
+
     fun connect() {
-        val rc = nativeConnect(surface, host, port, username, password, domain, width, height, dataDir, quality, qualityCustom, audioPlayback, audioQuality, rdpUdpEnabled)
+        val rc = nativeConnect(
+            surface, host, port, username, password, domain, width, height, dataDir,
+            quality, qualityCustom, audioPlayback, audioQuality, rdpUdpEnabled,
+            trustedFingerprint,
+        )
         if (rc != 0) {
             Log.e("WingRDP", "nativeConnect failed rc=$rc")
             onDisconnected("connect failed (rc=$rc)")
@@ -80,16 +97,47 @@ class FreerdpSession(
 
     // ---- native からスレッド安全に呼ばれるコールバック ----
 
-    fun onConnected() {
+    fun onConnected(certificateExceptionUsed: Boolean) {
         isConnected = true
-        Log.i("WingRDP", "RDP 接続確立")
-        listener?.onConnected()
+        Log.i("WingRDP", "RDP 接続確立 (certificate exception=$certificateExceptionUsed)")
+        listener?.onConnected(certificateExceptionUsed)
     }
 
     fun onDisconnected(reason: String) {
         isConnected = false
         Log.i("WingRDP", "RDP 切断: $reason")
         listener?.onDisconnected(reason)
+    }
+
+    fun onCertificateRejected(
+        host: String,
+        port: Int,
+        fingerprint: String,
+        subject: String,
+        issuer: String,
+        notBefore: String,
+        notAfter: String,
+        flags: Int,
+        reasons: Int,
+    ) {
+        val rejection = CertificateRejection(
+            host = host,
+            port = port,
+            fingerprint = fingerprint,
+            subject = subject,
+            issuer = issuer,
+            notBefore = notBefore,
+            notAfter = notAfter,
+            flags = flags,
+            reasons = reasons,
+        )
+        lastCertificateRejection = rejection
+        Log.w(
+            "WingRDP",
+            "server certificate rejected for ${rejection.endpoint()} " +
+                "(flags=$flags reasons=$reasons)",
+        )
+        listener?.onCertificateRejected(rejection)
     }
 
     // ---- native から呼ばれるカーソル転送 ----
@@ -133,6 +181,7 @@ class FreerdpSession(
         audioPlayback: Boolean,
         audioQuality: Int,
         rdpUdpEnabled: Boolean,
+        trustedFingerprint: String?,
     ): Int
 
     private external fun nativeDisconnect()

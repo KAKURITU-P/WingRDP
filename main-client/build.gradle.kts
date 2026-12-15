@@ -7,6 +7,12 @@ val freerdpInstallRoot = providers.gradleProperty("FREERDP_INSTALL_ROOT")
     .orElse(providers.environmentVariable("FREERDP_INSTALL_ROOT"))
     .orElse("freerdp-media-install")
 
+// OpenSSL headers matching the FreeRDP build (needed by the certificate
+// review code). FreeRDP exports the OpenSSL symbols, so only headers are used.
+val opensslIncludeRoot = providers.gradleProperty("OPENSSL_INCLUDE_DIR")
+    .orElse(providers.environmentVariable("OPENSSL_INCLUDE_DIR"))
+    .orElse("")
+
 @Suppress("UNCHECKED_CAST")
 val releaseSigning = rootProject.extra["wingrdpReleaseSigning"] as Map<String, String>
 val hasReleaseSigning = listOf("storeFile", "storePassword", "keyAlias", "keyPassword")
@@ -22,8 +28,8 @@ android {
         applicationId = "com.wingrdp.main"
         minSdk = 28
         targetSdk = 34
-        versionCode = 36
-        versionName = "1.4.2"
+        versionCode = 37
+        versionName = "1.5.0"
     }
 
     compileOptions {
@@ -63,7 +69,8 @@ android {
         externalNativeBuild {
             cmake {
                 arguments += listOf(
-                    "-DFREERDP_INSTALL_ROOT=${rootProject.file(freerdpInstallRoot).absolutePath}"
+                    "-DFREERDP_INSTALL_ROOT=${rootProject.file(freerdpInstallRoot).absolutePath}",
+                    "-DOPENSSL_INCLUDE_DIR=${opensslIncludeRoot.get()}",
                 )
             }
         }
@@ -108,4 +115,8 @@ dependencies {
     implementation("dev.rikka.shizuku:api:13.1.5")
     implementation("dev.rikka.shizuku:provider:13.1.5")
     implementation("org.lsposed.hiddenapibypass:hiddenapibypass:5.1")
+
+    testImplementation("junit:junit:4.13.2")
+    // Android supplies org.json at runtime; unit tests need a JVM copy.
+    testImplementation("org.json:json:20240303")
 }

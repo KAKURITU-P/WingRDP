@@ -10,11 +10,16 @@ Developer setup and build notes. For installation and app usage, see [README.md]
 - CMake 3.22.1 and Ninja
 - FreeRDP 3.34.2 Android arm64 libraries, built with OpenSSL 1.1.1w
 
-Set `sdk.dir` in `local.properties`. Set `FREERDP_INSTALL_ROOT` to the FreeRDP install prefix containing `include/` and `lib/`:
+Set `sdk.dir` in `local.properties`. Set `FREERDP_INSTALL_ROOT` to the FreeRDP install prefix containing `include/` and `lib/`. The certificate review code also needs the OpenSSL headers that match the OpenSSL copy linked into FreeRDP; pass their parent directory as `OPENSSL_INCLUDE_DIR`:
 
 ```powershell
-./gradlew.bat "-PFREERDP_INSTALL_ROOT=H:/path/to/freerdp-install" assembleRelease
+./gradlew.bat "-PFREERDP_INSTALL_ROOT=H:/path/to/freerdp-install" `
+  "-POPENSSL_INCLUDE_DIR=H:/path/to/openssl/include" assembleRelease
 ```
+
+Both values can also be set as environment variables. FreeRDP exports the
+OpenSSL symbols on Android, so only the headers are needed; no extra OpenSSL
+library is linked or packaged.
 
 The independent protocol sample app has no FreeRDP dependency and can be built on its own:
 

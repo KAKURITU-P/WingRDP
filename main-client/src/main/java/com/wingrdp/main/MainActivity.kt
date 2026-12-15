@@ -73,6 +73,21 @@ class MainActivity : AppCompatActivity(), InputServer.Listener, FreerdpSession.L
     }
 
     private var profiles: MutableList<ProfileStore.Profile> = mutableListOf()
+    private lateinit var trustStore: CertificateTrust.Store
+    private var sessionSpec: ConnectionSpec? = null
+    /** A certificate the user reviewed but has not yet trusted. */
+    private var certificateReview: CertificateRejection? = null
+    private var certificateDialog: AlertDialog? = null
+    /** Pin approved in the dialog; saved only after a connection succeeds with it. */
+    private var pendingTrust: PendingTrust? = null
+
+    private data class PendingTrust(
+        val host: String,
+        val port: Int,
+        val fingerprint: String,
+        val subject: String,
+        val issuer: String,
+    )
 
     private lateinit var server: InputServer
     private var session: FreerdpSession? = null
@@ -147,6 +162,7 @@ class MainActivity : AppCompatActivity(), InputServer.Listener, FreerdpSession.L
         ThemeHelper.apply(this)
         super.onCreate(savedInstanceState)
 
+        trustStore = CertificateTrustStore.from(this)
         buildUi()
 
         server = InputServer(
@@ -212,6 +228,10 @@ class MainActivity : AppCompatActivity(), InputServer.Listener, FreerdpSession.L
     override fun onDestroy() {
         intentionalDisconnect = true
         cancelReconnect()
+        certificateReview = null
+        certificateDialog?.dismiss()
+        certificateDialog = null
+        pendingTrust = null
         stopClipboardSync()
         setKeepScreenOn(false)
         androidCursorOverlay.hide()
@@ -787,7 +807,13 @@ class MainActivity : AppCompatActivity(), InputServer.Listener, FreerdpSession.L
     private fun beginConnect(spec: ConnectionSpec, isReconnect: Boolean = false) {
         cancelReconnect()
         intentionalDisconnect = false
-        if (!isReconnect) sessionWasConnected = false
+        if (!isReconnect) {
+            sessionWasConnected = false
+            pendingTrust = null
+            certificateReview = null
+            certificateDialog?.dismiss()
+            certificateDialog = null
+        }
         if (secondaryDisplay() == null && !AppSettings.swivelModeForceDisabled(this)) {
             pendingRdpConnection = spec
             statusView.text = getString(R.string.status_waiting_for_swivel)
@@ -870,6 +896,10 @@ class MainActivity : AppCompatActivity(), InputServer.Listener, FreerdpSession.L
     }
 
     private fun startSession(spec: ConnectionSpec) {
+        val approved = pendingTrust?.takeIf {
+            it.host == CertificateTrust.normalizeHost(spec.host) && it.port == spec.port
+        }?.fingerprint
+        val pin = approved ?: CertificateTrust.fingerprintFor(trustStore, spec.host, spec.port)
         val s = FreerdpSession(
             spec.host, spec.port, spec.user, spec.pass, spec.domain,
             remoteW, remoteH, surfaceView.holder.surface, filesDir.absolutePath,
@@ -878,11 +908,13 @@ class MainActivity : AppCompatActivity(), InputServer.Listener, FreerdpSession.L
             AppSettings.audioPlayback(this),
             AppSettings.audioQuality(this),
             AppSettings.rdpUdpEnabled(this),
+            trustedFingerprint = pin,
         )
         s.listener = this
         s.cursorListener = cursorOverlay
         cursorOverlay.hide()
         lastConnectionSpec = spec
+        sessionSpec = spec
         session = s
         Thread { s.connect() }.start()
     }
@@ -1249,17 +1281,41 @@ class MainActivity : AppCompatActivity(), InputServer.Listener, FreerdpSession.L
 
     // ---- FreerdpSession.Listener ----
 
-    override fun onConnected() = runOnUiThread {
+    override fun onConnected(certificateExceptionUsed: Boolean) = runOnUiThread {
         sessionWasConnected = true
         reconnectAttempt = 0
         setKeepScreenOn(true)
         startClipboardSync()
         disarmAndroidInput("rdp connected")
         appendLog(getString(R.string.log_connected))
+        val approved = pendingTrust
+        val spec = sessionSpec
+        if (certificateExceptionUsed && approved != null && spec != null &&
+            CertificateTrust.normalizeHost(spec.host) == approved.host &&
+            spec.port == approved.port
+        ) {
+            if (CertificateTrust.record(
+                    trustStore, approved.host, approved.port, approved.fingerprint,
+                    approved.subject, approved.issuer,
+                )
+            ) {
+                appendLog(
+                    getString(
+                        R.string.log_certificate_trusted,
+                        CertificateRejection.formatEndpoint(approved.host, approved.port),
+                    ),
+                )
+            } else {
+                appendLog(getString(R.string.log_certificate_save_failed))
+                Toast.makeText(this, R.string.certificate_save_failed, Toast.LENGTH_LONG).show()
+            }
+        }
+        pendingTrust = null
         handleDisplayTopologyChanged()
     }
 
     override fun onDisconnected(reason: String) = runOnUiThread {
+        val rejected = reason.startsWith("certificate rejected:")
         disarmAndroidInput("rdp disconnected: $reason")
         if (armAfterRdpDisconnect) {
             armAfterRdpDisconnect = false
@@ -1285,13 +1341,137 @@ class MainActivity : AppCompatActivity(), InputServer.Listener, FreerdpSession.L
         formScroll.visibility = View.VISIBLE
         logScroll.visibility = View.GONE
         session = null
-        statusView.text = getString(R.string.status_server_waiting, InputServer.PORT)
-        handleDisplayTopologyChanged()
-        if (!intentionalDisconnect) {
-            scheduleReconnect()
+        sessionSpec = null
+        pendingTrust = null
+        statusView.text = if (rejected) {
+            getString(R.string.status_certificate_rejected)
         } else {
+            getString(R.string.status_server_waiting, InputServer.PORT)
+        }
+        handleDisplayTopologyChanged()
+        if (rejected) sessionWasConnected = false
+        if (!intentionalDisconnect && !rejected) {
+            scheduleReconnect()
+        } else if (intentionalDisconnect) {
             sessionWasConnected = false
         }
+        if (rejected && !intentionalDisconnect) {
+            showCertificateReviewIfReady()
+        } else if (rejected) {
+            certificateReview = null
+        }
+    }
+
+    override fun onCertificateRejected(rejection: CertificateRejection) = runOnUiThread {
+        certificateReview = rejection
+    }
+
+    /** Shows the review only after the rejected session has been torn down. */
+    private fun showCertificateReviewIfReady() {
+        val review = certificateReview ?: return
+        if (session != null || isFinishing || isDestroyed) return
+        certificateDialog?.dismiss()
+        certificateDialog = null
+        val previous = CertificateTrust.snapshot(trustStore).entryFor(review.host, review.port)
+        val changed = review.changedFrom(previous?.fingerprint)
+        val reasons = certificateReasonLabels(review)
+        val note = buildString {
+            append(getString(R.string.certificate_endpoint, review.endpoint())).append("\n\n")
+            append(getString(R.string.certificate_fingerprint_label)).append('\n')
+            append(review.normalizedFingerprint.ifEmpty { getString(R.string.certificate_unknown) })
+            append("\n\n")
+            append(getString(R.string.certificate_subject, review.subject.ifEmpty { getString(R.string.certificate_unknown) }))
+            append('\n')
+            append(getString(R.string.certificate_issuer, review.issuer.ifEmpty { getString(R.string.certificate_unknown) }))
+            append("\n\n")
+            append(getString(R.string.certificate_valid_from, review.notBefore.ifEmpty { getString(R.string.certificate_unknown) }))
+            append('\n')
+            append(getString(R.string.certificate_valid_until, review.notAfter.ifEmpty { getString(R.string.certificate_unknown) }))
+            append("\n\n")
+            append(getString(R.string.certificate_reasons_label)).append('\n')
+            reasons.forEach { append("• ").append(it).append('\n') }
+            if (changed) {
+                append('\n')
+                append(getString(R.string.certificate_previous_label)).append('\n')
+                append(previous?.fingerprint ?: getString(R.string.certificate_unknown))
+                append('\n')
+            } else if (previous != null) {
+                append('\n')
+                append(getString(R.string.certificate_matches_saved)).append('\n')
+            }
+            append('\n')
+            if (review.canTrust) {
+                append(getString(R.string.certificate_verify_hint))
+            } else {
+                append(getString(R.string.certificate_cannot_trust))
+            }
+        }
+        val builder = AlertDialog.Builder(this)
+            .setTitle(
+                if (changed) R.string.certificate_change_title
+                else R.string.certificate_review_title,
+            )
+            .setMessage(note)
+            .setNegativeButton(if (review.canTrust) R.string.cancel else R.string.close) { _, _ ->
+                clearCertificateReview(review)
+            }
+            .setOnCancelListener { clearCertificateReview(review) }
+        if (review.canTrust) {
+            builder.setPositiveButton(R.string.certificate_accept) { _, _ ->
+                approveCertificate(review)
+            }
+        }
+        val dialog = builder.create()
+        certificateDialog = dialog
+        dialog.setOnDismissListener {
+            if (certificateDialog === dialog) certificateDialog = null
+        }
+        dialog.show()
+        dialog.findViewById<TextView>(android.R.id.message)?.setTextIsSelectable(true)
+    }
+
+    private fun certificateReasonLabels(review: CertificateRejection): List<String> {
+        val labels = mutableListOf<String>()
+        if (review.unverifiedChain) labels += getString(R.string.certificate_reason_unverified)
+        if (review.hostnameMismatch) labels += getString(R.string.certificate_reason_host)
+        if (review.expired) labels += getString(R.string.certificate_reason_expired)
+        if (review.notYetValid) labels += getString(R.string.certificate_reason_not_yet_valid)
+        if (review.timeInvalid) labels += getString(R.string.certificate_reason_time_unknown)
+        if (review.unparsed) labels += getString(R.string.certificate_reason_unparsed)
+        if (review.pinMismatch) labels += getString(R.string.certificate_reason_pin)
+        if (review.endpointMismatch) labels += getString(R.string.certificate_reason_endpoint)
+        if (review.redirected) labels += getString(R.string.certificate_reason_redirect)
+        if (review.gateway) labels += getString(R.string.certificate_reason_gateway)
+        if (review.legacy) labels += getString(R.string.certificate_reason_legacy)
+        if (labels.isEmpty()) labels += getString(R.string.certificate_reason_unverified)
+        return labels
+    }
+
+    private fun approveCertificate(review: CertificateRejection) {
+        val spec = lastConnectionSpec
+        if (!review.canTrust || review.normalizedFingerprint.isEmpty() || spec == null ||
+            CertificateTrust.normalizeHost(spec.host) != CertificateTrust.normalizeHost(review.host) ||
+            spec.port != review.port
+        ) {
+            clearCertificateReview(review)
+            appendLog(getString(R.string.log_certificate_endpoint_changed))
+            return
+        }
+        pendingTrust = PendingTrust(
+            CertificateTrust.normalizeHost(review.host),
+            review.port,
+            review.normalizedFingerprint,
+            review.subject,
+            review.issuer,
+        )
+        clearCertificateReview(review)
+        beginConnect(spec, isReconnect = true)
+    }
+
+    private fun clearCertificateReview(review: CertificateRejection) {
+        if (certificateReview === review) certificateReview = null
+        certificateDialog?.dismiss()
+        certificateDialog = null
     }
 
     override fun onRemoteClipboard(text: String) = runOnUiThread {
