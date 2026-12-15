@@ -63,6 +63,29 @@ session only. WingRDP never writes FreeRDP's `known_hosts` file.
   duplicate endpoint entries with conflicting pins, and unreadable records
   yield no trust. They never yield an approval.
 
+## Review dialog layout
+
+The review dialog is sized from the currently visible window frame, not from
+the full display:
+
+- Width is capped at `640dp` and at the frame width minus margins.
+- Height is `92%` of the frame, capped at `680dp`.
+- Certificate details, the name-mismatch warning, the SHA-256 input and the
+  live match status live inside a `BoundedScrollView` whose height reserves
+  space for the title and button panel.
+- Approve and Cancel/Close belong to the AlertDialog button panel outside the
+  scroll area, so they stay reachable while the content scrolls.
+- `SOFT_INPUT_ADJUST_RESIZE` and a global-layout listener recompute the bounds
+  when the IME opens or closes. The fingerprint field uses
+  `IME_FLAG_NO_EXTRACT_UI` so landscape typing does not replace the dialog with
+  a full-screen extract editor.
+- The name-mismatch explanation appears once, above the fingerprint field; the
+  short hostname reason is omitted from the reason list to avoid duplication.
+
+These are layout changes only. The exact entered-fingerprint check, the
+disabled approve button, the hard rejections and the save-after-success rule
+are unchanged.
+
 ## Storage and preset relationship
 
 Trust lives in the app-private `wingrdp_certificate_trust` preferences as a
