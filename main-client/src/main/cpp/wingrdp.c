@@ -730,7 +730,9 @@ static BOOL wing_pre_connect(freerdp* instance)
     /* Windows 標準 RDP に対して標準的なセキュリティ層を許可 */
     freerdp_settings_set_bool(s, FreeRDP_NlaSecurity, TRUE);
     freerdp_settings_set_bool(s, FreeRDP_TlsSecurity, TRUE);
-    freerdp_settings_set_bool(s, FreeRDP_RdpSecurity, TRUE);
+    /* Do not offer the legacy RDP Security protocol: it has no TLS
+     * certificate, so accepting it would bypass certificate verification. */
+    freerdp_settings_set_bool(s, FreeRDP_RdpSecurity, FALSE);
     freerdp_settings_set_bool(s, FreeRDP_AutoLogonEnabled, TRUE);
     /* Keep FreeRDP's normal verification. Only an explicit, endpoint-scoped
      * SHA-256 reviewed by the user may approve one session in the callback. */

@@ -84,6 +84,30 @@ remove one or all of them.
   supplies the certificate itself, allowing subject, issuer, validity period
   and IP SAN checks. FreeRDP's `VerifyCertificateEx` only supplies strings.
 
+## Bypass audit
+
+Checked against FreeRDP 3.34.2 (`tls.c`, `nego.c`, `certificate.c`) and the
+WingRDP native source:
+
+- `IgnoreCertificate` and `AutoAcceptCertificate` are explicitly off. WingRDP
+  does not set `AuthenticationLevel`, so FreeRDP's default of `2` applies and
+  the `AuthenticationLevel == 0` skip in `tls.c` is not reachable.
+- `ExternalCertificateManagement` and `CertificateAcceptedFingerprints` are not
+  set by WingRDP; the `VerifyX509Certificate` callback is registered.
+- The FreeRDP certificate store uses a dedicated `ConfigPath`, so an old
+  `known_hosts` entry cannot reach the `match == 0` auto-accept branch.
+- RDP Security is no longer offered. If a server selects `PROTOCOL_RDP`,
+  FreeRDP's negotiation fails instead of connecting without TLS.
+- The native session aborts if `freerdp_connect()` reports success after the
+  certificate callback rejected the server.
+- Redirect and gateway flags are rejected whenever verification reaches the
+  callback. A redirect target whose certificate passes normal PKI verification
+  does not reach the callback and is unaffected.
+- Within one session FreeRDP may reuse an accepted certificate (`AcceptedCert`)
+  for a redirect only when the exact PEM is identical. This is the same
+  certificate the user approved; the persistent trust store remains endpoint
+  scoped.
+
 ## Security limitations
 
 - OpenSSL sees the system CA store, not user-installed Android CAs. A server
@@ -92,9 +116,11 @@ remove one or all of them.
 - The pin trusts one exact leaf certificate. Chain-level errors such as
   revocation or an expired intermediate CA are therefore covered by the user's
   explicit decision rather than re-checked separately.
-- Legacy RDP Security remains enabled as before for compatibility. It has no
-  TLS certificate, so this feature cannot protect a connection that negotiates
-  it. An active downgrade to that mode is outside this change.
+- Legacy RDP Security is no longer offered (`FreeRDP_RdpSecurity = FALSE`).
+  It has no TLS certificate, so allowing it would let a server or an active
+  attacker bypass certificate verification by selecting it. Servers that only
+  support RDP Security can no longer connect; TLS or NLA is required. This is
+  an intentional compatibility change in v1.5.0.
 - FreeRDP may reuse an accepted certificate inside the same session for a
   redirect when the exact PEM is identical. The persistent trust store remains
   endpoint scoped.
