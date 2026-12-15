@@ -164,6 +164,12 @@
     <string name="certificate_issuer">Issuer: %1$s</string>
     <string name="certificate_valid_from">Valid from: %1$s</string>
     <string name="certificate_valid_until">Valid until: %1$s</string>
+    <string name="certificate_subject_label">Subject</string>
+    <string name="certificate_issuer_label">Issuer</string>
+    <string name="certificate_valid_from_label">Valid from</string>
+    <string name="certificate_valid_until_label">Valid until</string>
+    <string name="certificate_details_show">Certificate details  ▸</string>
+    <string name="certificate_details_hide">Certificate details  ▾</string>
     <string name="certificate_reasons_label">Why it was not verified</string>
     <string name="certificate_previous_label">Previously saved SHA-256</string>
     <string name="certificate_verify_hint">Compare the SHA-256 fingerprint with the server through a separate trusted channel (for example, on the server itself). Enter it below only if it matches exactly. Showing a certificate here does not prove that it is genuine.</string>

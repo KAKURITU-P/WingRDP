@@ -1,6 +1,7 @@
 package com.wingrdp.main
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -57,5 +58,35 @@ class CertificateDialogBoundsTest {
             val scroll = CertificateDialogBounds.scroll(height, 2.75f)
             assertTrue("height=$height scroll=$scroll", scroll in 1..height)
         }
+    }
+
+    @Test
+    fun detailsStartFoldedOnlyForUnchangedTrustableLandscapeCertificates() {
+        assertFalse(
+            CertificateDialogBounds.detailsExpandedByDefault(
+                canTrust = true, landscape = true, changed = false,
+            ),
+        )
+        assertTrue(
+            CertificateDialogBounds.detailsExpandedByDefault(
+                canTrust = true, landscape = false, changed = false,
+            ),
+        )
+        assertTrue(
+            CertificateDialogBounds.detailsExpandedByDefault(
+                canTrust = false, landscape = true, changed = false,
+            ),
+        )
+        assertTrue(
+            CertificateDialogBounds.detailsExpandedByDefault(
+                canTrust = false, landscape = false, changed = false,
+            ),
+        )
+        // A changed certificate must show the previous fingerprint even in landscape.
+        assertTrue(
+            CertificateDialogBounds.detailsExpandedByDefault(
+                canTrust = true, landscape = true, changed = true,
+            ),
+        )
     }
 }

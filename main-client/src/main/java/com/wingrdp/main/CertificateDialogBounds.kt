@@ -37,4 +37,16 @@ internal object CertificateDialogBounds {
         val reserved = (RESERVED_DP * density).toInt()
         return (frameHeight - reserved).coerceIn(1, frameHeight)
     }
+
+    /**
+     * Landscape keeps the secondary certificate details folded only for a
+     * trustable certificate that has not changed. A changed certificate always
+     * expands so the previous SHA-256 and the warning are visible, and a
+     * non-trustable certificate expands so its rejection reasons are visible.
+     */
+    fun detailsExpandedByDefault(
+        canTrust: Boolean,
+        landscape: Boolean,
+        changed: Boolean,
+    ): Boolean = changed || !canTrust || !landscape
 }
