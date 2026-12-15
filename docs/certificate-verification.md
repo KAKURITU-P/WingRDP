@@ -1,0 +1,127 @@
+# Server certificate verification and trust
+
+This document describes the certificate review backported from SWingRDP v1.0.0
+(`4474541`) and adapted to WingRDP's FreeRDP 3.34.2 / JNI architecture.
+
+## Previous behavior
+
+WingRDP set `FreeRDP_IgnoreCertificate = TRUE` and its verification callback
+returned `2` unconditionally. Every server certificate was accepted, including
+changed certificates, expired certificates and certificates issued for a
+different host.
+
+## Behavior after this change
+
+FreeRDP's normal verification still runs first. A certificate that validates
+against the Android system CA directory and matches the requested hostname
+connects without any extra prompt.
+
+`FreeRDP_IgnoreCertificate` and `FreeRDP_AutoAcceptCertificate` are both off.
+When normal verification fails, the `VerifyX509Certificate` callback receives
+the server certificate in PEM form and applies this policy:
+
+| Condition | Result |
+| --- | --- |
+| Callback host/port differs from the requested server/port | Reject |
+| Certificate name does not match the server (OpenSSL `X509_check_host` / `X509_check_ip_asc`, or FreeRDP's mismatch flag) | Reject |
+| Certificate is expired, not yet valid, or its validity cannot be read | Reject |
+| Redirected, gateway, or legacy-security connection | Reject |
+| Certificate cannot be parsed | Reject |
+| A saved SHA-256 matches and none of the above applies | Accept this session only |
+| No saved SHA-256, or a different SHA-256 | Reject and report details |
+
+Accepting returns `2`, which tells FreeRDP to accept the certificate for this
+session only. WingRDP never writes FreeRDP's `known_hosts` file.
+
+## Trust model
+
+- **PKI first.** System-trusted certificates are never pinned and never prompt.
+- **Explicit exception second.** A SHA-256 exception is only offered for a
+  certificate whose name matches and whose validity period is current. The user
+  must compare the fingerprint through a separate trusted channel; the dialog
+  says that displaying a certificate is not proof of identity.
+- **Endpoint scoped.** Exceptions are stored for a normalized `host:port`, not
+  for a connection preset. Editing or deleting a preset cannot move an exception
+  to another server, and two presets may reuse one exception.
+- **Session scoped until success.** The approved pin is used for one retry. It is
+  written to the trust store only after that connection succeeds. A failed
+  authentication or network attempt does not save trust.
+- **Change is visible.** A different certificate for an endpoint with a saved
+  pin shows the old and new SHA-256 and requires a new decision. The old pin is
+  replaced only after the new connection succeeds.
+- **Reject means abort.** Cancel, Back and dialog dismissal leave the connection
+  stopped. Certificate rejection never enters the automatic reconnect loop.
+- **No implicit approval.** There is no auto-approve path after Activity
+  recreation or process death; the user is asked again.
+- **Fail closed.** Malformed JSON, invalid fingerprints, invalid ports,
+  duplicate endpoint entries with conflicting pins, and unreadable records
+  yield no trust. They never yield an approval.
+
+## Storage and preset relationship
+
+Trust lives in the app-private `wingrdp_certificate_trust` preferences as a
+validated JSON list containing host, port, SHA-256, subject, issuer and a
+timestamp. It contains no password or private key. It is deliberately not part
+of `BackupManager` exports: importing trust onto another device would move a
+security decision without its context. Backups therefore restore presets but
+not certificate exceptions.
+
+`ProfileStore` was not changed. Existing presets and the encrypted credential
+store remain compatible. The Settings screen lists saved exceptions and can
+remove one or all of them.
+
+## FreeRDP integration details
+
+- A dedicated `FreeRDP_ConfigPath` (`filesDir/freerdp-cert-config`) is used so a
+  stale `known_hosts` entry from an older WingRDP version cannot approve a
+  certificate without reaching the callback. The old directory is left intact
+  but is no longer consulted.
+- `SSL_CERT_DIR` points OpenSSL at the Android system CA directories
+  (`/system/etc/security/cacerts` and the Conscrypt APEX path when present).
+- The callback parses the PEM with OpenSSL, which is already linked into
+  `libfreerdp3.so`; no extra shared library is bundled.
+- `VerifyX509Certificate` is preferred over `VerifyCertificateEx` because it
+  supplies the certificate itself, allowing subject, issuer, validity period
+  and IP SAN checks. FreeRDP's `VerifyCertificateEx` only supplies strings.
+
+## Security limitations
+
+- OpenSSL sees the system CA store, not user-installed Android CAs. A server
+  using a private or user-installed CA will be treated as untrusted and will
+  require the explicit fingerprint flow.
+- The pin trusts one exact leaf certificate. Chain-level errors such as
+  revocation or an expired intermediate CA are therefore covered by the user's
+  explicit decision rather than re-checked separately.
+- Legacy RDP Security remains enabled as before for compatibility. It has no
+  TLS certificate, so this feature cannot protect a connection that negotiates
+  it. An active downgrade to that mode is outside this change.
+- FreeRDP may reuse an accepted certificate inside the same session for a
+  redirect when the exact PEM is identical. The persistent trust store remains
+  endpoint scoped.
+- Validity checks depend on the device clock.
+- The trust store is protected by the Android app sandbox, not encrypted. It
+  contains public fingerprints and endpoint names, not secrets.
+- Native TLS behavior has not been exercised on a physical LG Wing in this
+  work. The JVM tests cover the trust store and review policy; the FreeRDP
+  callback path is compile-verified and requires device testing.
+
+## Tests
+
+`main-client/src/test/java/com/wingrdp/main/`:
+
+- `CertificateTrustTest` covers host/port scoping, normalization, pin
+  replacement, deletion, invalid input, write failure, malformed JSON, ignored
+  malformed entries, conflicting duplicate pins and encode/decode round trips.
+- `CertificateRejectionTest` covers which failures may be explicitly pinned
+  (untrusted chain only) and which may not (hostname mismatch, expired, not yet
+  valid, unknown validity, redirect/gateway/legacy, endpoint mismatch,
+  unparsed), plus change detection and endpoint formatting.
+
+Build verification:
+
+```powershell
+./gradlew.bat "-PFREERDP_INSTALL_ROOT=<freerdp-prefix>" `
+  "-POPENSSL_INCLUDE_DIR=<openssl-headers>" :main-client:testDebugUnitTest
+./gradlew.bat "-PFREERDP_INSTALL_ROOT=<freerdp-prefix>" `
+  "-POPENSSL_INCLUDE_DIR=<openssl-headers>" :main-client:assembleDebug
+```

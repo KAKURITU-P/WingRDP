@@ -5,6 +5,7 @@ import androidx.core.content.ContextCompat
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
+import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.text.format.DateFormat
@@ -56,6 +57,8 @@ class SettingsActivity : AppCompatActivity() {
     private var pendingBackupJson: String? = null
     private lateinit var experimentalSwitch: SwitchCompat
     private lateinit var swivelModeSwitch: SwitchCompat
+    private lateinit var trustContainer: LinearLayout
+    private lateinit var trustStore: CertificateTrust.Store
 
     private val exportBackupLauncher =
         registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
@@ -109,6 +112,7 @@ class SettingsActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         ThemeHelper.apply(this)
         super.onCreate(savedInstanceState)
+        trustStore = CertificateTrustStore.from(this)
 
         val languageValues = listOf(
             AppSettings.FOLLOW_SYSTEM,
@@ -374,6 +378,22 @@ class SettingsActivity : AppCompatActivity() {
         ))
 
         root.addView(TextView(this).apply {
+            text = getString(R.string.settings_certificates)
+            textSize = 16f
+            setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.label))
+            setPadding(0, dp(16), 0, 0)
+        })
+        root.addView(TextView(this).apply {
+            text = getString(R.string.settings_certificates_hint)
+            textSize = 13f
+            setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.text_hint))
+            setPadding(dp(4), dp(4), dp(4), dp(8))
+        })
+        trustContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        root.addView(trustContainer)
+        renderCertificateTrust()
+
+        root.addView(TextView(this).apply {
             text = getString(R.string.settings_app_info)
             textSize = 16f
             setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.label))
@@ -572,6 +592,109 @@ class SettingsActivity : AppCompatActivity() {
             setPadding(dp(16), dp(12), dp(16), dp(12))
             setOnClickListener { onClick() }
         }
+
+    private fun renderCertificateTrust() {
+        if (!::trustContainer.isInitialized) return
+        trustContainer.removeAllViews()
+        val snapshot = CertificateTrust.snapshot(trustStore)
+        if (snapshot.unreadable || snapshot.ignored > 0) {
+            trustContainer.addView(TextView(this).apply {
+                text = getString(R.string.settings_certificates_corrupt)
+                textSize = 13f
+                setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.error))
+                setPadding(dp(4), dp(4), dp(4), dp(8))
+            })
+        }
+        if (snapshot.entries.isEmpty()) {
+            trustContainer.addView(TextView(this).apply {
+                text = getString(R.string.settings_certificates_empty)
+                textSize = 13f
+                setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.text_hint))
+                setPadding(dp(4), 0, dp(4), dp(8))
+            })
+            return
+        }
+        for (entry in snapshot.entries) {
+            trustContainer.addView(LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(0, dp(4), 0, dp(12))
+                addView(TextView(this@SettingsActivity).apply {
+                    text = CertificateRejection.formatEndpoint(entry.host, entry.port)
+                    textSize = 14f
+                    typeface = Typeface.DEFAULT_BOLD
+                    setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.text_strong))
+                })
+                addView(TextView(this@SettingsActivity).apply {
+                    text = entry.fingerprint
+                    textSize = 12f
+                    setTextIsSelectable(true)
+                    setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.text_primary))
+                })
+                if (entry.subject.isNotEmpty() || entry.issuer.isNotEmpty()) {
+                    addView(TextView(this@SettingsActivity).apply {
+                        text = getString(
+                            R.string.settings_certificate_subject_issuer,
+                            entry.subject,
+                            entry.issuer,
+                        )
+                        textSize = 12f
+                        setTextColor(
+                            ContextCompat.getColor(this@SettingsActivity, R.color.text_hint),
+                        )
+                    })
+                }
+                addView(actionButton(getString(R.string.settings_certificate_remove), {
+                    confirmRemoveCertificate(entry)
+                }, alt = true))
+            })
+        }
+        trustContainer.addView(actionButton(
+            getString(R.string.settings_certificate_remove_all),
+            { confirmRemoveAllCertificates() },
+            alt = true,
+        ))
+    }
+
+    private fun confirmRemoveCertificate(entry: CertificateTrust.Entry) {
+        AlertDialog.Builder(this)
+            .setTitle(R.string.settings_certificate_remove_title)
+            .setMessage(
+                getString(
+                    R.string.settings_certificate_remove_question,
+                    CertificateRejection.formatEndpoint(entry.host, entry.port),
+                ),
+            )
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.settings_certificate_remove) { _, _ ->
+                if (CertificateTrust.remove(trustStore, entry.host, entry.port)) {
+                    renderCertificateTrust()
+                    Toast.makeText(this, R.string.settings_certificate_removed, Toast.LENGTH_SHORT)
+                        .show()
+                } else {
+                    Toast.makeText(this, R.string.settings_certificate_save_error, Toast.LENGTH_LONG)
+                        .show()
+                }
+            }
+            .show()
+    }
+
+    private fun confirmRemoveAllCertificates() {
+        AlertDialog.Builder(this)
+            .setTitle(R.string.settings_certificate_remove_all_title)
+            .setMessage(R.string.settings_certificate_remove_all_question)
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.settings_certificate_remove_all) { _, _ ->
+                if (CertificateTrust.clear(trustStore)) {
+                    renderCertificateTrust()
+                    Toast.makeText(this, R.string.settings_certificate_removed, Toast.LENGTH_SHORT)
+                        .show()
+                } else {
+                    Toast.makeText(this, R.string.settings_certificate_save_error, Toast.LENGTH_LONG)
+                        .show()
+                }
+            }
+            .show()
+    }
 
     private fun updateCustomQualityVisibility() {
         if (!::qualityCustomButton.isInitialized) return
