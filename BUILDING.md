@@ -74,6 +74,21 @@ WINGRDP_RELEASE_KEY_PASSWORD=...
 
 Remove `WINGRDP_USE_DEBUG_SIGNING` (or set it to `false`) and run `./gradlew.bat assembleRelease`. Changing the signing key means users must uninstall and reinstall both apps; see [RELEASE_NOTICE.md](RELEASE_NOTICE.md) for the migration instructions. Losing the keystore makes future updates impossible, so back it up together with `local.properties`.
 
+## Release notes encoding
+
+Store release notes as UTF-8 (no BOM) Markdown and pass the file with
+`gh release create --notes-file` (or `gh release edit --notes-file`). After
+publishing, verify the body exactly matches the file:
+
+```powershell
+./tools/Verify-ReleaseNotes.ps1 -Tag v1.5.0 -Markdown ./build/v1.5.0/release-notes-ja.md
+```
+
+The script rejects invalid UTF-8 and U+FFFD, fetches the published body, and
+compares it with the local Markdown. See
+[`docs/release-notes-encoding.md`](docs/release-notes-encoding.md) for the
+incident notes and the full checklist.
+
 ## Cross-building FreeRDP
 
 FreeRDP is built for `arm64-v8a`, Android API 28, with RDPGFX, RDPSND, MediaCodec, and OpenSL ES enabled. H.264 hardware decoding is used when the server negotiates and sends H.264. WingRDP explicitly selects `sys:opensles`; audio uses the OpenSL ES backend.
