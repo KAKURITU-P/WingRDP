@@ -76,9 +76,10 @@ the full display:
 - The content uses `20dp` horizontal padding, matching the SWingRDP review
   dialog, and a compact vertical rhythm (2-12dp). The fingerprint is shown in
   a selectable monospace value.
-- Secondary details are collapsible. They start folded in landscape when the
-  certificate can be trusted, and expanded otherwise (portrait, or any
-  non-trustable certificate so the reasons stay visible). In landscape the
+- Secondary details are collapsible. They start folded only in landscape for a
+  trustable, unchanged certificate. They are expanded in portrait, for any
+  non-trustable certificate (so the reasons stay visible), and for a changed
+  certificate (so the previously saved SHA-256 stays visible). In landscape the
   subject/issuer and validity pairs are arranged in two columns.
 - The scroll view has a small vertical padding and `clipToPadding=false`, so
   text is not clipped at the top or bottom edge.

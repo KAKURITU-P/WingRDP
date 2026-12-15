@@ -1478,7 +1478,7 @@ class MainActivity : AppCompatActivity(), InputServer.Listener, FreerdpSession.L
         }
 
         var detailsExpanded = CertificateDialogBounds.detailsExpandedByDefault(
-            review.canTrust, landscape,
+            review.canTrust, landscape, changed,
         )
         val detailsToggle = TextView(this).apply {
             textSize = 13f
