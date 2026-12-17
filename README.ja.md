@@ -7,7 +7,7 @@ LG Wing の2つの画面を PC 遠隔操作に使えます。メイン画面に 
 - **こんな用途に**: LG Wing のスイベルモードで Windows PC を RDP 操作したい方。
 - **できること**: 2画面分離表示/操作、JIS/US キーボード、タッチパッドジェスチャー、接続プリセット保存、互換カスタム Input の利用。
 
-![LG Wing のメイン画面にリモートデスクトップ、セカンド画面に Input パネルを表示した WingRDP](docs/images/desktop-standard.png)
+<img src="docs/images/desktop-standard.png" alt="LG Wing のメイン画面にリモートデスクトップ、セカンド画面に Input パネルを表示した WingRDP" width="480">
 
 *WingRDP: メイン画面でリモートデスクトップ、セカンド画面で Input パネルを操作します。*
 
@@ -63,13 +63,13 @@ WingRDP は LG Wing の2画面向けに設計された RDP クライアントで
 
 接続先のWindows PCでリモートデスクトップ接続を有効にし、スマホからPCへ到達できるネットワーク（同一LANまたはVPN）を用意してください。
 
-![接続先プリセットを管理する接続設定画面](docs/images/connection-settings.webp)
+<img src="docs/images/connection-settings.webp" alt="接続先プリセットを管理する接続設定画面" width="240">
 
 *接続設定: 保存した接続先プリセットと接続オプションを管理します。*
 
 ### 使用例
 
-![リモートデスクトップのタスクマネージャーを表示したまま、セカンド画面で Input を操作](docs/images/WingRDP-task-manager-standard.png)
+<img src="docs/images/WingRDP-task-manager-standard.png" alt="リモートデスクトップのタスクマネージャーを表示したまま、セカンド画面で Input を操作" width="400">
 
 *例: リモート PC のタスクマネージャーを操作し、Input パネルはセカンド画面に表示したままにできます。*
 
@@ -102,7 +102,7 @@ Display の「詳細設定」から以下を変更できます。
 
 | VN 向け | 自由配置 |
 | --- | --- |
-| ![WingRDPad VN を組み合わせた WingRDP](docs/images/desktop-vn.png) | ![WingRDPad FX を組み合わせた WingRDP](docs/images/desktop-fx.png) |
+| <img src="docs/images/desktop-vn.png" alt="WingRDPad VN を組み合わせた WingRDP" width="240"> | <img src="docs/images/desktop-fx.png" alt="WingRDPad FX を組み合わせた WingRDP" width="240"> |
 | WingRDPad VN | WingRDPad FX |
 
 ### バックアップ
