@@ -1,8 +1,11 @@
 # WingRDP
 
-[???](README.ja.md) | [Portal](https://kakuritu-p.github.io/W2IN-Family/)
+[日本語](README.ja.md) | [Portal](https://kakuritu-p.github.io/W2IN-Family/)
 
-WingRDP lets you control a Windows PC from an LG Wing in swivel mode. It shows the remote desktop on the main display and a keyboard/touchpad on the secondary display.
+Use your LG Wing's two screens for PC remote control: the remote Windows desktop stays on the main screen while a keyboard and touchpad stay on the second screen. Built for LG Wing users who want to operate a Windows PC without covering the desktop with on-screen controls.
+
+- **Good for**: LG Wing swivel-mode users controlling a Windows PC over RDP.
+- **What you get**: Split display/input on two physical screens, with JIS/US keyboard, touchpad gestures, saved connection presets, and optional custom Input apps.
 
 ## Get started
 
