@@ -7,6 +7,10 @@ Use your LG Wing's two screens for PC remote control: the remote Windows desktop
 - **Good for**: LG Wing swivel-mode users controlling a Windows PC over RDP.
 - **What you get**: Split display/input on two physical screens, with JIS/US keyboard, touchpad gestures, saved connection presets, and optional custom Input apps.
 
+![WingRDP on an LG Wing: the remote desktop on the main screen and the Input panel on the second screen](docs/images/desktop-standard.png)
+
+*WingRDP on the LG Wing: the remote desktop uses the main screen, and the Input panel uses the second screen.*
+
 ## Get started
 
 - **Download**: [Latest release](https://github.com/KAKURITU-P/WingRDP/releases/latest) (download both Display and Input APKs)
@@ -46,6 +50,25 @@ WingRDP is an RDP client designed for the LG Wing's two screens. The Display app
 4. Open **Settings** for language, keyboard layout, theme, quality, audio, scroll/cursor options, backup, and custom Input app selection.
 
 For detailed controls and settings, see [docs/INPUT_PROTOCOL.md](docs/INPUT_PROTOCOL.md) and [docs/release-notes](docs/release-notes/README.md).
+
+![Connection settings with saved connection presets](docs/images/connection-settings.webp)
+
+*Connection settings: manage saved presets and connection options.*
+
+### Example
+
+![Task Manager running on the remote desktop while the Input panel stays on the second screen](docs/images/WingRDP-task-manager-standard.png)
+
+*Example: Task Manager on the remote PC, with the Input panel still on the second screen.*
+
+### Custom Input examples
+
+The remote desktop stays on the upper screen; choose the lower-screen Input panel for the task.
+
+| VN-oriented | Freely arranged |
+| --- | --- |
+| ![WingRDP with the WingRDPad VN custom Input](docs/images/desktop-vn.png) | ![WingRDP with the WingRDPad FX custom Input](docs/images/desktop-fx.png) |
+| WingRDPad VN | WingRDPad FX |
 
 ## Security and limitations
 

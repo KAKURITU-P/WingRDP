@@ -7,6 +7,10 @@ LG Wing の2つの画面を PC 遠隔操作に使えます。メイン画面に 
 - **こんな用途に**: LG Wing のスイベルモードで Windows PC を RDP 操作したい方。
 - **できること**: 2画面分離表示/操作、JIS/US キーボード、タッチパッドジェスチャー、接続プリセット保存、互換カスタム Input の利用。
 
+![LG Wing のメイン画面にリモートデスクトップ、セカンド画面に Input パネルを表示した WingRDP](docs/images/desktop-standard.png)
+
+*WingRDP: メイン画面でリモートデスクトップ、セカンド画面で Input パネルを操作します。*
+
 ## はじめに
 
 - **ダウンロード**: [最新リリース](https://github.com/KAKURITU-P/WingRDP/releases/latest)（Display APK と Input APK の両方）
@@ -59,6 +63,16 @@ WingRDP は LG Wing の2画面向けに設計された RDP クライアントで
 
 接続先のWindows PCでリモートデスクトップ接続を有効にし、スマホからPCへ到達できるネットワーク（同一LANまたはVPN）を用意してください。
 
+![接続先プリセットを管理する接続設定画面](docs/images/connection-settings.webp)
+
+*接続設定: 保存した接続先プリセットと接続オプションを管理します。*
+
+### 使用例
+
+![リモートデスクトップのタスクマネージャーを表示したまま、セカンド画面で Input を操作](docs/images/WingRDP-task-manager-standard.png)
+
+*例: リモート PC のタスクマネージャーを操作し、Input パネルはセカンド画面に表示したままにできます。*
+
 ### 詳細設定
 Display の「詳細設定」から以下を変更できます。
 
@@ -81,6 +95,15 @@ Display の「詳細設定」から以下を変更できます。
 「接続」と「設定を保存して戻る」は水色の強調ボタンです。変更を破棄して戻る場合は「保存せずに戻る」を押してください。
 
 言語・配列・テーマは入力アプリへ `config` イベントで通知されます。設定を変更したら、入力アプリを再接続すると反映されます（WingRDP Input は設定画面を閉じると再接続されます）。自作 Input を選べば下画面へ自動起動もできますし、手動で起動して接続することもできます。
+
+### カスタム Input の例（VN / FX）
+
+上画面のリモートデスクトップを表示したまま、下画面の操作パネルを用途に応じて選べます。
+
+| VN 向け | 自由配置 |
+| --- | --- |
+| ![WingRDPad VN を組み合わせた WingRDP](docs/images/desktop-vn.png) | ![WingRDPad FX を組み合わせた WingRDP](docs/images/desktop-fx.png) |
+| WingRDPad VN | WingRDPad FX |
 
 ### バックアップ
 Display の「詳細設定」にある **「バックアップを書き出す」** で、接続先プリセットと詳細設定を JSON ファイルに保存できます。書き出し時にパスワード込み／なしを選べます（込みの場合は平文 JSON になるため保管場所に注意してください）。同じ画面の **「バックアップを読み込む」** で復元できます。
@@ -173,7 +196,10 @@ Display画面の **「詳細設定」→「アプリ情報」→「更新を確�
 
 ## 関連プロジェクト
 
-
+- [WingRDPad VN](https://github.com/KAKURITU-P/WingRDPad-VN) - ビジュアルノベル向けカスタム Input（レガシー TCP）。
+- [WingRDPad FX](https://github.com/KAKURITU-P/WingRDPad-FX) - カスタマイズ可能なパッド Input（レガシー TCP）。
+- [SWingRDP](https://github.com/KAKURITU-P/SWingRDP) - LG Wing に依存せず WingRDP の Input 資産を再利用する Android RDP クライアント。
+- [W2IN Family ポータル](https://kakuritu-p.github.io/W2IN-Family/)
 
 ## ドキュメントと開発
 
